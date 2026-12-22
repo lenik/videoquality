@@ -15,6 +15,7 @@ import eval_vmaf
 import videoquality
 from vq.analyze import (
     AnalysisResult,
+    align_crop_box,
     analyze_frame_cadence,
     analyze_video,
     compute_ssim,
@@ -147,6 +148,26 @@ class PureUnitTests(unittest.TestCase):
         self.assertEqual(snap_fps(29.8, 30.0), 30.0)
         self.assertEqual(snap_fps(23.5, 60.0), 24.0)
         self.assertEqual(snap_fps(23.5, 59.94), 23.976)
+
+    def test_align_crop_box_mod8(self) -> None:
+        # 1338x800 at x=42 inside 1422x800 -> rounds down to mod-8 width 1336x800
+        box = align_crop_box(1422, 800, 42, 0, 42 + 1338, 800)
+        self.assertIsNotNone(box)
+        assert box is not None
+        self.assertEqual((box.width, box.height, box.x, box.y), (1336, 800, 42, 0))
+        self.assertEqual(box.width % 8, 0)
+        self.assertEqual(box.height % 8, 0)
+        self.assertEqual(box.x % 2, 0)
+        self.assertEqual(box.y % 2, 0)
+
+        # Both dimensions non-mod-8 -> symmetric even offset trim
+        box2 = align_crop_box(1920, 1080, 100, 140, 100 + 1342, 140 + 798)
+        self.assertIsNotNone(box2)
+        assert box2 is not None
+        self.assertEqual((box2.width, box2.height, box2.x, box2.y), (1336, 792, 102, 142))
+
+        # Full-frame (no real bars) stays None instead of spuriously trimming to mod-8
+        self.assertIsNone(align_crop_box(1338, 800, 0, 0, 1338, 800))
 
     def test_source_health_four_defect_classes(self) -> None:
         rng = np.random.default_rng(99)

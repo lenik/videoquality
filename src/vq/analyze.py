@@ -261,6 +261,45 @@ def classify_content(
     return "standard"
 
 
+def align_crop_box(
+    orig_w: int,
+    orig_h: int,
+    min_x: int,
+    min_y: int,
+    max_x2: int,
+    max_y2: int,
+    *,
+    align: int = 8,
+) -> CropBox | None:
+    """Clamp, filter, and align a detected crop box downward to mod-8 dimensions."""
+    min_x = max(0, min_x - (min_x % 2))
+    min_y = max(0, min_y - (min_y % 2))
+    raw_w = _even(min(orig_w - min_x, max_x2 - min_x), minimum=0)
+    raw_h = _even(min(orig_h - min_y, max_y2 - min_y), minimum=0)
+
+    if raw_w < align or raw_h < align:
+        return None
+
+    # Ignore negligible border trims (< 2% area) before alignment rounding
+    if (raw_w * raw_h) / float(orig_w * orig_h) > 0.98:
+        return None
+
+    cw = (raw_w // align) * align
+    ch = (raw_h // align) * align
+    if cw <= 0 or ch <= 0:
+        return None
+
+    # Center trimmed remainder while keeping offsets even for 4:2:0 chroma alignment
+    x = min_x + (((raw_w - cw) // 2) & ~1)
+    y = min_y + (((raw_h - ch) // 2) & ~1)
+    x = min(x, max(0, orig_w - cw))
+    y = min(y, max(0, orig_h - ch))
+    x -= x % 2
+    y -= y % 2
+
+    return CropBox(width=cw, height=ch, x=x, y=y)
+
+
 def detect_crop(
     path: str,
     orig_w: int,
@@ -300,19 +339,7 @@ def detect_crop(
     max_x2 = max(b[2] + b[0] for b in boxes)
     max_y2 = max(b[3] + b[1] for b in boxes)
 
-    min_x = min_x - (min_x % 2)
-    min_y = min_y - (min_y % 2)
-    cw = _even(min(orig_w - min_x, max_x2 - min_x))
-    ch = _even(min(orig_h - min_y, max_y2 - min_y))
-
-    if cw <= 0 or ch <= 0:
-        return None
-
-    area_ratio = (cw * ch) / float(orig_w * orig_h)
-    if area_ratio > 0.98:
-        return None
-
-    return CropBox(width=cw, height=ch, x=min_x, y=min_y)
+    return align_crop_box(orig_w, orig_h, min_x, min_y, max_x2, max_y2, align=8)
 
 
 def _extract_luma_frames(

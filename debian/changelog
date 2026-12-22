@@ -18,7 +18,11 @@ videoquality (0.1.1) unstable; urgency=medium
     benchmarking), bash completion, localized L1 manpages, and RPM/Meson
     packaging (including installed VERSION file).
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 22 Dec 2026 20:42:00 +0800
+  * Align detected crop dimensions downward to multiples of 8 (with symmetric
+    even x/y offsets for yuv420p chroma alignment) to prevent green edges or
+    alignment penalties on legacy hardware decoders (e.g. 1338x800 -> 1336x800).
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 22 Dec 2026 20:56:00 +0800
 
 videoquality (0.1.0) unstable; urgency=medium
 
