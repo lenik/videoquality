@@ -7,6 +7,9 @@ cases, and run repeatable analyze → transcode → VMAF-NEG evaluations.
 All downloaded media, tools, and temporary outputs live under
 `benchmark/.cache/` (git-ignored).
 
+See [`report.md`](report.md) for measured end-to-end VMAF-NEG results on
+`videoquality 0.1.0`.
+
 ## Quick start
 
 ```bash

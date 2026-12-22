@@ -1,3 +1,10 @@
+videoquality (0.1.1) unstable; urgency=medium
+
+  * Add reproducible VMAF-NEG benchmark results report in benchmark/report.md
+    (standard 7-video suite and 4-defect Reference Purification A/B suite).
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 22 Dec 2026 20:15:00 +0800
+
 videoquality (0.1.0) unstable; urgency=medium
 
   * Implement video quality analyzer (ffprobe metadata, cropdetect, 2D FFT &
