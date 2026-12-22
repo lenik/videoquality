@@ -62,8 +62,8 @@ def compute_ssim(img1: np.ndarray, img2: np.ndarray, win_size: int = 8) -> float
 
 
 @lru_cache(maxsize=64)
-def _lanczos_matrix(src_len: int, dst_len: int, a: int = 2) -> np.ndarray:
-    """Build a 1D separable Lanczos-a resampling matrix of shape (dst_len, src_len)."""
+def _lanczos_taps(src_len: int, dst_len: int, a: int = 2) -> tuple[np.ndarray, np.ndarray]:
+    """Build sparse 1D Lanczos-a tap indices and normalized weights of shape (dst_len, taps)."""
     scale = src_len / float(dst_len)
     filter_scale = max(1.0, scale)
     radius = a * filter_scale
@@ -90,21 +90,32 @@ def _lanczos_matrix(src_len: int, dst_len: int, a: int = 2) -> np.ndarray:
         weights[zero_rows, half_taps] = 1.0
         row_sums = weights.sum(axis=1, keepdims=True)
     weights /= row_sums
-
-    mat = np.zeros((dst_len, src_len), dtype=np.float32)
-    rows = np.arange(dst_len, dtype=np.int32)[:, None]
-    np.add.at(mat, (rows, idx_clipped), weights)
-    return mat
+    return (idx_clipped, weights)
 
 
 def resample_luma(img: np.ndarray, dst_h: int, dst_w: int) -> np.ndarray:
-    """Separable Lanczos-2 resample of a 2D float32 luma image."""
+    """Fast sparse separable Lanczos-2 resample of a 2D float32 luma image."""
     src_h, src_w = img.shape
     if src_h == dst_h and src_w == dst_w:
         return img.copy()
-    wy = _lanczos_matrix(src_h, dst_h)
-    wx = _lanczos_matrix(src_w, dst_w)
-    out = wy @ img.astype(np.float32, copy=False) @ wx.T
+
+    src = img.astype(np.float32, copy=False)
+    if src_h != dst_h:
+        idx_y, w_y = _lanczos_taps(src_h, dst_h)
+        tmp = np.zeros((dst_h, src_w), dtype=np.float32)
+        for k in range(idx_y.shape[1]):
+            tmp += src[idx_y[:, k], :] * w_y[:, k : k + 1]
+    else:
+        tmp = src
+
+    if src_w != dst_w:
+        idx_x, w_x = _lanczos_taps(src_w, dst_w)
+        out = np.zeros((dst_h, dst_w), dtype=np.float32)
+        for k in range(idx_x.shape[1]):
+            out += tmp[:, idx_x[:, k]] * w_x[None, :, k]
+    else:
+        out = tmp
+
     return np.clip(out, 0.0, 255.0)
 
 

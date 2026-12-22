@@ -223,8 +223,8 @@ msgstr "Nội dung: {ctype} | SI {si:.1f} | TI {ti:.1f} | nhiễu {no:.2f}"
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "Sức khỏe: {q:.0f}/100 | khối {blk:.0f} | viền ảo {rng:.0f} | nhấp nháy {tmp:.0f} | dải màu {bnd:.0f} | lọc: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Sức khỏe: {q:.0f}/100 | khối {blk:.0f} | viền ảo {rng:.0f} | nhấp nháy {tmp:.0f} | ảo {fk:.0f} | dải màu {bnd:.0f} | lọc: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

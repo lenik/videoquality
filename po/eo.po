@@ -223,8 +223,8 @@ msgstr "Enhavo:   {ctype} | SI {si:.1f} | TI {ti:.1f} | bruo {no:.2f}"
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "Sano:     {q:.0f}/100 | blokoj {blk:.0f} | rando {rng:.0f} | flagro {tmp:.0f} | strioj {bnd:.0f} | purigo: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Sano:     {q:.0f}/100 | blokoj {blk:.0f} | rando {rng:.0f} | flagro {tmp:.0f} | ŝajna {fk:.0f} | strioj {bnd:.0f} | purigo: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

@@ -233,8 +233,8 @@ msgstr "Innehåll: {ctype} | SI {si:.1f} | TI {ti:.1f} | brus {no:.2f}"
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "Hälsa:    {q:.0f}/100 | block {blk:.0f} | ringning {rng:.0f} | flimmer {tmp:.0f} | bandning {bnd:.0f} | filter: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Hälsa:    {q:.0f}/100 | block {blk:.0f} | ringning {rng:.0f} | flimmer {tmp:.0f} | falsk {fk:.0f} | bandning {bnd:.0f} | filter: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

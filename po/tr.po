@@ -233,8 +233,8 @@ msgstr "İçerik:   {ctype} | SI {si:.1f} | TI {ti:.1f} | gürültü {no:.2f}"
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "Sağlık:   {q:.0f}/100 | blok {blk:.0f} | halka {rng:.0f} | titreme {tmp:.0f} | bant {bnd:.0f} | arıtma: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Sağlık:   {q:.0f}/100 | blok {blk:.0f} | halka {rng:.0f} | titreme {tmp:.0f} | sahte {fk:.0f} | bant {bnd:.0f} | arıtma: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

@@ -232,7 +232,7 @@ def _run_apply_mode(
     tier = QUALITY_TIERS[args.quality]
     progress.status(_("Analyzing sample video: {path}").format(path=sample_path))
     try:
-        sample_media = probe_video(sample_path)
+        sample_media = probe_video(sample_path, progress=progress)
         sample_analysis = analyze_video(
             sample_media,
             num_samples=args.samples,
@@ -386,7 +386,13 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(_("videoquality: error: --output can only be used with a single input FILE\n"))
         return 2
 
-    progress = ProgressReporter(enabled=bool(args.progress and not args.quiet), stream=sys.stderr)
+    interactive_stderr = hasattr(sys.stderr, "isatty") and sys.stderr.isatty()
+    auto_progress = interactive_stderr and not args.json_output and not args.ffmpeg_cmd
+    progress = ProgressReporter(
+        enabled=bool((args.progress or args.verbose > 0 or auto_progress) and not args.quiet),
+        verbosity=0 if args.quiet else args.verbose,
+        stream=sys.stderr,
+    )
 
     if args.apply:
         return _run_apply_mode(argv, args, progress)
@@ -402,7 +408,7 @@ def main(argv: list[str]) -> int:
                 progress.status(f"[{idx}/{total_files}] {path}")
             else:
                 progress.status(_("Probing {path}...").format(path=path))
-            media = probe_video(path)
+            media = probe_video(path, progress=progress)
             analysis = analyze_video(
                 media,
                 num_samples=args.samples,

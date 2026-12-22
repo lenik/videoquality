@@ -82,12 +82,13 @@ def format_report(
         lines.append(
             _(
                 "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | "
-                "flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+                "flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
             ).format(
                 q=h.health_score,
                 blk=h.blockiness,
                 rng=h.ringing,
                 tmp=h.temporal_instability,
+                fk=h.fake_capacity,
                 bnd=h.banding_score,
                 pf=purify_desc,
             )

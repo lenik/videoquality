@@ -164,7 +164,7 @@ def _pick_audio_stream(streams: list[dict[str, Any]]) -> dict[str, Any] | None:
     return candidates[0]
 
 
-def probe_video(path: str) -> MediaInfo:
+def probe_video(path: str, *, progress: Any = None) -> MediaInfo:
     """Run ffprobe on a video file and return structured MediaInfo."""
     if not os.path.isfile(path):
         raise FileNotFoundError(f"File not found: {path}")
@@ -177,6 +177,8 @@ def probe_video(path: str) -> MediaInfo:
         "-show_streams",
         path,
     ]
+    if progress is not None:
+        progress.cmd(cmd)
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         msg = proc.stderr.strip() or f"ffprobe failed with exit code {proc.returncode}"

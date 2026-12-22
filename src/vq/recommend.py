@@ -181,10 +181,13 @@ def recommend_encoding(
 
     base_vmaf = float(tier["target_vmaf"])
     health_score = analysis.health.health_score if analysis.health else 100.0
+    signal_health = analysis.health.signal_health if analysis.health else 100.0
     if min_vmaf is not None:
         target_vmaf = float(min_vmaf)
     else:
-        target_vmaf = calibrate_target_vmaf(base_vmaf, health_score)
+        # Relax target VMAF only for signal defects (classes 1/2/4), not structural waste
+        # that is already stripped by cropping, deduplication, or downscaling.
+        target_vmaf = calibrate_target_vmaf(base_vmaf, signal_health)
 
     purify_vf = analysis.health.purify_vf if (enable_purify and analysis.health) else None
 
@@ -210,7 +213,7 @@ def recommend_encoding(
         pix_fmt = "yuv420p"
 
     crf = _heuristic_crf(codec, quality_tier, analysis.content_type)
-    if health_score < 75.0:
+    if signal_health < 75.0:
         crf = min(int(spec["max_crf"]), crf + 2)
     trial_calibrated = False
     trial_score: float | None = None

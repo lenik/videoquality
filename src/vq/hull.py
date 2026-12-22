@@ -8,10 +8,11 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import time
 from typing import Any
 
 from vq.analyze import AnalysisResult, CropBox, _even, pick_effective_resolution
-from vq.metrics import measure_perceptual_quality
+from vq.metrics import detect_metric_backend, measure_perceptual_quality
 from vq.probe import MediaInfo, select_sample_windows
 from vq.progress import ProgressReporter
 
@@ -224,6 +225,7 @@ def _extract_lossless_refs(
     target_fps: float | None,
     windows: list[tuple[float, float]],
     tmpdir: str,
+    progress: ProgressReporter | None = None,
 ) -> list[tuple[str, float]]:
     """Extract purified lossless active-resolution reference clip(s)."""
     refs: list[tuple[str, float]] = []
@@ -248,11 +250,13 @@ def _extract_lossless_refs(
         if ref_vf:
             cmd.extend(["-vf", ref_vf])
         cmd.extend([
-            "-an",
+            "-an", "-sn", "-dn",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "0",
             "-pix_fmt", "yuv420p",
             ref_path,
         ])
+        if progress:
+            progress.cmd(cmd)
         proc = subprocess.run(cmd, capture_output=True, check=False)
         if proc.returncode == 0 and os.path.isfile(ref_path):
             refs.append((ref_path, clip_len))
@@ -275,8 +279,10 @@ def _eval_candidate_crf(
     tmpdir: str,
     probe_tag: str,
     vmaf_bin: str | None = None,
+    progress: ProgressReporter | None = None,
 ) -> tuple[float | None, int | None, str | None]:
     """Encode lossless refs at (cand_w, cand_h, crf) and score end-to-end against native ref."""
+    t0 = time.perf_counter()
     ext = CODEC_SPECS[codec]["default_ext"]
     vf = _build_vf_chain(None, active_w, active_h, cand_w, cand_h, None)
     subsample = 4 if ref_fps >= 48.0 else (2 if ref_fps >= 20.0 else 1)
@@ -287,7 +293,7 @@ def _eval_candidate_crf(
 
     for idx, (ref_path, clip_len) in enumerate(refs):
         enc_path = os.path.join(tmpdir, f"enc_{probe_tag}_{idx}{ext}")
-        cmd = ["ffmpeg", "-v", "error", "-y", "-i", ref_path, "-an"]
+        cmd = ["ffmpeg", "-v", "error", "-y", "-i", ref_path, "-an", "-sn", "-dn"]
         if vf:
             cmd.extend(["-vf", vf])
         cmd.extend(
@@ -296,6 +302,8 @@ def _eval_candidate_crf(
             )
         )
         cmd.append(enc_path)
+        if progress:
+            progress.cmd(cmd)
         proc = subprocess.run(cmd, capture_output=True, check=False)
         if proc.returncode != 0 or not os.path.isfile(enc_path):
             continue
@@ -314,6 +322,7 @@ def _eval_candidate_crf(
             align_fps=False,
             vmaf_bin=vmaf_bin,
             subsample=subsample,
+            progress=progress,
         )
         if score is not None:
             scores.append(score)
@@ -321,11 +330,15 @@ def _eval_candidate_crf(
 
     if not scores or not bitrates:
         return (None, None, None)
-    return (
-        round(sum(scores) / len(scores), 2),
-        int(sum(bitrates) / len(bitrates)),
-        metric_name,
-    )
+    avg_score = round(sum(scores) / len(scores), 2)
+    avg_bps = int(sum(bitrates) / len(bitrates))
+    if progress:
+        m_lbl = "VMAF-NEG" if metric_name == "vmaf_neg" else "SSIM-est"
+        progress.detail(
+            f"trial {cand_w}x{cand_h} crf={crf} -> {m_lbl} {avg_score:.2f}, "
+            f"{avg_bps / 1_000_000:.2f} Mbps ({time.perf_counter() - t0:.1f}s)"
+        )
+    return (avg_score, avg_bps, metric_name)
 
 
 def _search_crf_for_candidate(
@@ -343,6 +356,7 @@ def _search_crf_for_candidate(
     pix_fmt: str,
     tmpdir: str,
     vmaf_bin: str | None = None,
+    progress: ProgressReporter | None = None,
 ) -> tuple[int, float | None, int | None, str | None]:
     """Secant/binary search for the highest CRF achieving end-to-end score >= target_vmaf."""
     spec = CODEC_SPECS[codec]
@@ -373,6 +387,7 @@ def _search_crf_for_candidate(
             tmpdir=tmpdir,
             probe_tag=f"{cand_w}x{cand_h}_c{crf}",
             vmaf_bin=vmaf_bin,
+            progress=progress,
         )
         tested[crf] = res
         score, bps, m_name = res
@@ -444,10 +459,22 @@ def convex_hull_calibrate(
     total_steps = len(candidates) + 1
 
     if progress:
+        backend, resolved = detect_metric_backend(vmaf_bin)
+        b_desc = f"{backend} ({resolved})" if resolved else backend
+        cands_str = ", ".join(f"{w}x{h}" for w, h in candidates)
+        progress.info(
+            f"Convex-hull calibration: target={target_vmaf:.1f}, codec={codec} ({encoder}), "
+            f"candidates=[{cands_str}], metric={b_desc}"
+        )
         progress.bar(label, 0, total_steps, "(extracting lossless refs)")
 
     with tempfile.TemporaryDirectory(prefix="vq_hull_") as tmpdir:
-        refs = _extract_lossless_refs(media, analysis.crop, purify_vf, target_fps, trial_windows, tmpdir)
+        t_ref = time.perf_counter()
+        refs = _extract_lossless_refs(
+            media, analysis.crop, purify_vf, target_fps, trial_windows, tmpdir, progress=progress
+        )
+        if progress:
+            progress.info(f"Extracted {len(refs)} lossless reference clip(s) ({time.perf_counter() - t_ref:.1f}s)")
         if not refs:
             if progress:
                 progress.finish_bar()
@@ -457,6 +484,7 @@ def convex_hull_calibrate(
         evaluated: list[tuple[int, int, int, float, int, str]] = []
         for idx, (cand_w, cand_h) in enumerate(candidates, start=1):
             if progress:
+                progress.info(f"Searching CRF for candidate {cand_w}x{cand_h} (target {target_vmaf:.1f})...")
                 progress.bar(label, idx, total_steps, f"({cand_w}x{cand_h} target VMAF {target_vmaf:.1f})")
             c_crf, c_score, c_bps, c_metric = _search_crf_for_candidate(
                 refs,
@@ -472,6 +500,7 @@ def convex_hull_calibrate(
                 pix_fmt=pix_fmt,
                 tmpdir=tmpdir,
                 vmaf_bin=vmaf_bin,
+                progress=progress,
             )
             if c_score is not None and c_bps is not None and c_metric is not None:
                 evaluated.append((cand_w, cand_h, c_crf, c_score, c_bps, c_metric))
@@ -480,6 +509,7 @@ def convex_hull_calibrate(
         native = (analysis.active_width, analysis.active_height)
         if not passing and native not in candidates:
             if progress:
+                progress.info(f"No lower candidate passed target; testing native {native[0]}x{native[1]}...")
                 progress.bar(label, total_steps, total_steps, f"(native {native[0]}x{native[1]})")
             c_crf, c_score, c_bps, c_metric = _search_crf_for_candidate(
                 refs,
@@ -495,6 +525,7 @@ def convex_hull_calibrate(
                 pix_fmt=pix_fmt,
                 tmpdir=tmpdir,
                 vmaf_bin=vmaf_bin,
+                progress=progress,
             )
             if c_score is not None and c_bps is not None and c_metric is not None:
                 evaluated.append((native[0], native[1], c_crf, c_score, c_bps, c_metric))
@@ -509,7 +540,10 @@ def convex_hull_calibrate(
         w, h = candidates[0]
         return (w, h, initial_crf, None, None, None)
 
-    if passing:
-        return min(passing, key=lambda e: e[4])
-
-    return max(evaluated, key=lambda e: e[3])
+    winner = min(passing, key=lambda e: e[4]) if passing else max(evaluated, key=lambda e: e[3])
+    if progress:
+        progress.info(
+            f"Selected {winner[0]}x{winner[1]} crf={winner[2]} "
+            f"(score {winner[3]:.2f}, est {winner[4] / 1_000_000:.2f} Mbps)"
+        )
+    return winner

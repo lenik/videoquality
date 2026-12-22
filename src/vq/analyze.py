@@ -10,6 +10,7 @@ import math
 import os
 import re
 import subprocess
+import time
 from typing import Any
 
 import numpy as np
@@ -265,21 +266,26 @@ def detect_crop(
     orig_w: int,
     orig_h: int,
     windows: list[tuple[float, float]],
+    *,
+    progress: ProgressReporter | None = None,
 ) -> CropBox | None:
     """Detect stable black bars across sample windows using ffmpeg cropdetect."""
     boxes: list[tuple[int, int, int, int]] = []
-    for start, length in windows:
+    for start, _length in windows:
         cmd = [
             "ffmpeg",
             "-hide_banner",
             "-nostats",
             "-ss", f"{start:.3f}",
-            "-t", f"{min(length, 1.5):.3f}",
             "-i", path,
+            "-an", "-sn", "-dn",
+            "-frames:v", "4",
             "-vf", "cropdetect=limit=24:round=2:reset=0",
             "-f", "null",
             "-",
         ]
+        if progress:
+            progress.cmd(cmd)
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         for match in _CROP_RE.finditer(proc.stderr):
             cw, ch, cx, cy = (int(match.group(i)) for i in range(1, 5))
@@ -317,6 +323,7 @@ def _extract_luma_frames(
     vf: str | None = None,
     num_frames: int = 1,
     duration: float | None = None,
+    progress: ProgressReporter | None = None,
 ) -> list[np.ndarray]:
     """Decode raw 8-bit grayscale frames from ffmpeg directly into numpy arrays."""
     cmd = [
@@ -326,7 +333,7 @@ def _extract_luma_frames(
     ]
     if duration is not None:
         cmd.extend(["-t", f"{duration:.3f}"])
-    cmd.extend(["-i", path])
+    cmd.extend(["-i", path, "-an", "-sn", "-dn"])
 
     if vf:
         cmd.extend(["-vf", vf])
@@ -337,6 +344,8 @@ def _extract_luma_frames(
         cmd.extend(["-fps_mode", "passthrough"])
 
     cmd.extend(["-pix_fmt", "gray", "-f", "rawvideo", "pipe:1"])
+    if progress:
+        progress.cmd(cmd)
     proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0 or not proc.stdout:
         return []
@@ -369,20 +378,28 @@ def analyze_video(
     label = f"Analyzing {os.path.basename(media.path)}"
 
     if progress:
+        progress.info(
+            f"Analyze {os.path.basename(media.path)}: {orig_w}x{orig_h} @ {media.video.fps:.2f} fps, "
+            f"{media.duration:.1f}s ({len(windows)} sample window(s))"
+        )
         progress.bar(label, 0, 5, "(crop detection)")
 
+    t_phase = time.perf_counter()
     crop: CropBox | None = None
     if enable_crop and orig_w >= 160 and orig_h >= 120:
-        crop = detect_crop(media.path, orig_w, orig_h, windows)
+        crop = detect_crop(media.path, orig_w, orig_h, windows, progress=progress)
 
     active_w = crop.width if crop else orig_w
     active_h = crop.height if crop else orig_h
     crop_vf = crop.ffmpeg_filter if crop else None
 
     if progress:
+        crop_msg = crop.ffmpeg_filter if crop else "none"
+        progress.info(f"Crop detection: {crop_msg} -> active {active_w}x{active_h} ({time.perf_counter() - t_phase:.1f}s)")
         progress.bar(label, 1, 5, "(sampling luma frames)")
 
     # 1. Extract representative full-resolution luma frames for FFT, SSIM, SI & noise
+    t_phase = time.perf_counter()
     spatial_frames: list[np.ndarray] = []
     for start, length in windows:
         mid = start + length * 0.5
@@ -393,12 +410,15 @@ def analyze_video(
             height=active_h,
             vf=crop_vf,
             num_frames=1,
+            progress=progress,
         )
         spatial_frames.extend(frames)
 
     if progress:
+        progress.info(f"Extracted {len(spatial_frames)} full-res luma frame(s) ({time.perf_counter() - t_phase:.1f}s)")
         progress.bar(label, 2, 5, "(FFT & round-trip SSIM)")
 
+    t_phase = time.perf_counter()
     fft_w, fft_h = estimate_fft_effective_resolution(spatial_frames)
     if fft_w == 0 or fft_h == 0:
         fft_w, fft_h = active_w, active_h
@@ -418,15 +438,27 @@ def analyze_video(
     si, spatial_complexity, noise_level = measure_spatial_and_noise(spatial_frames)
 
     if progress:
+        progress.info(
+            f"Spatial: effective {eff_w}x{eff_h} (FFT {fft_w}x{fft_h}), SI={si:.1f}, "
+            f"noise={noise_level:.2f} ({time.perf_counter() - t_phase:.1f}s)"
+        )
+        if roundtrip_ssim:
+            rt_str = ", ".join(
+                f"{h}p={s:.4f}(p10={roundtrip_p10.get(h, s):.4f})"
+                for h, s in sorted(roundtrip_ssim.items(), reverse=True)
+            )
+            progress.detail(f"Round-trip SSIM: {rt_str}")
         progress.bar(label, 3, 5, "(FPS cadence & motion)")
 
     # 2. Extract low-res continuous clips for true FPS cadence & TI
+    t_phase = time.perf_counter()
     proxy_w = _even(min(active_w, 320), minimum=64)
     proxy_h = _even(int(round(active_h * (proxy_w / float(active_w)))), minimum=64)
     scale_vf = f"scale={proxy_w}:{proxy_h}:flags=bilinear"
     cadence_vf = f"{crop_vf},{scale_vf}" if crop_vf else scale_vf
 
     cadence_windows = windows if len(windows) <= 3 else [windows[0], windows[len(windows) // 2], windows[-1]]
+    cadence_cap = 1.0 if media.video.fps >= 15.0 else 2.0
     clips: list[list[np.ndarray]] = []
     for start, length in cadence_windows:
         clip_frames = _extract_luma_frames(
@@ -435,7 +467,8 @@ def analyze_video(
             width=proxy_w,
             height=proxy_h,
             vf=cadence_vf,
-            duration=min(length, 2.5),
+            duration=min(length, cadence_cap),
+            progress=progress,
         )
         if clip_frames:
             clips.append(clip_frames)
@@ -445,17 +478,33 @@ def analyze_video(
     )
 
     if progress:
+        total_cf = sum(len(c) for c in clips)
+        progress.info(
+            f"Cadence ({total_cf} proxy frames): true FPS {eff_fps:.2f} "
+            f"(dup {dup_ratio * 100:.0f}%), TI={ti:.1f} ({time.perf_counter() - t_phase:.1f}s)"
+        )
         progress.bar(label, 4, 5, "(source health)")
 
+    t_phase = time.perf_counter()
     content_type = classify_content(si, ti, noise_level, dup_ratio)
     health = analyze_source_health(
         spatial_frames,
         clips,
         noise_level,
         enable_purify=enable_purify,
+        source_size=(orig_w, orig_h),
+        active_size=(active_w, active_h),
+        effective_size=(eff_w, eff_h),
+        duplicate_ratio=dup_ratio,
     )
 
     if progress:
+        progress.info(
+            f"Health: {health.health_score:.1f}/100 (signal {health.signal_health:.1f}, "
+            f"blk={health.blockiness:.1f}, rng={health.ringing:.1f}, tmp={health.temporal_instability:.1f}, "
+            f"fake={health.fake_capacity:.1f}, bnd={health.banding_score:.1f}, "
+            f"purify={health.purify_vf or 'none'}) ({time.perf_counter() - t_phase:.1f}s)"
+        )
         progress.bar(label, 5, 5, f"(health {health.health_score:.0f}/100)")
         progress.finish_bar()
 

@@ -223,8 +223,8 @@ msgstr "เนื้อหา:  {ctype} | SI {si:.1f} | TI {ti:.1f} | สัญ�
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "สุขภาพ:   {q:.0f}/100 | บล็อก {blk:.0f} | ขอบซ้อน {rng:.0f} | กะพริบ {tmp:.0f} | แถบสี {bnd:.0f} | กรอง: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "สุขภาพ:   {q:.0f}/100 | บล็อก {blk:.0f} | ขอบซ้อน {rng:.0f} | กะพริบ {tmp:.0f} | ปลอม {fk:.0f} | แถบสี {bnd:.0f} | กรอง: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

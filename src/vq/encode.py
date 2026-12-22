@@ -103,6 +103,8 @@ def transcode_video(
     use_reporter = progress is not None and progress.enabled
 
     if use_reporter and progress is not None:
+        progress.info(f"Transcoding {os.path.basename(media.path)} -> {os.path.basename(output_path)}")
+        progress.cmd(run_cmd)
         progress.bar(label, 0, max(1, total_us))
 
     with subprocess.Popen(
@@ -173,6 +175,7 @@ def transcode_video(
             align_fps=(rec.fps is not None),
             vmaf_bin=vmaf_bin,
             subsample=subsample,
+            progress=progress,
         )
 
     return EncodeResult(

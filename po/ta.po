@@ -232,8 +232,8 @@ msgstr "உள்ளடக்கம்: {ctype} | SI {si:.1f} | TI {ti:.1f} | �
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "தரம்:     {q:.0f}/100 | பிளாக் {blk:.0f} | வளையம் {rng:.0f} | மினுமினுப்பு {tmp:.0f} | பட்டை {bnd:.0f} | சுத்தி: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "தரம்:     {q:.0f}/100 | பிளாக் {blk:.0f} | வளையம் {rng:.0f} | மினுமினுப்பு {tmp:.0f} | போலி {fk:.0f} | பட்டை {bnd:.0f} | சுத்தி: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

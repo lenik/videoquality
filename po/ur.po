@@ -232,8 +232,8 @@ msgstr "مواد:     {ctype} | SI {si:.1f} | TI {ti:.1f} | شور {no:.2f}"
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "صحت:      {q:.0f}/100 | بلاک {blk:.0f} | رنگنگ {rng:.0f} | جھلملاہٹ {tmp:.0f} | بینڈنگ {bnd:.0f} | صفائی: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "صحت:      {q:.0f}/100 | بلاک {blk:.0f} | رنگنگ {rng:.0f} | جھلملاہٹ {tmp:.0f} | جعلی {fk:.0f} | بینڈنگ {bnd:.0f} | صفائی: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

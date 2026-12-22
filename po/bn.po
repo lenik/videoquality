@@ -232,8 +232,8 @@ msgstr "বিষয়বস্তু: {ctype} | SI {si:.1f} | TI {ti:.1f} | �
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "স্বাস্থ্য: {q:.0f}/100 | ব্লক {blk:.0f} | রিংয়িং {rng:.0f} | ফ্লিকার {tmp:.0f} | ব্যান্ডিং {bnd:.0f} | শোধন: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "স্বাস্থ্য: {q:.0f}/100 | ব্লক {blk:.0f} | রিংয়িং {rng:.0f} | ফ্লিকার {tmp:.0f} | ভুয়া {fk:.0f} | ব্যান্ডিং {bnd:.0f} | শোধন: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format

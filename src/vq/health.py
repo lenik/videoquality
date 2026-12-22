@@ -13,11 +13,13 @@ import numpy as np
 
 @dataclass(frozen=True)
 class SourceHealth:
-    health_score: float          # 0..100 overall source cleanliness (Q_src)
+    health_score: float          # 0..100 overall 4-class source health (Q_src)
+    signal_health: float         # 0..100 classes 1/2/4 signal cleanliness (artifacts/noise/banding)
     temporal_instability: float  # 0..100 class 1: flicker / sensor snow / dark-light noise
     blockiness: float            # 0..100 class 2a: 8x8 DCT mosaic / macroblocking
     ringing: float               # 0..100 class 2b: edge halo / mosquito ringing
     artifact_score: float        # 0..100 combined class 2: unnatural high-freq artifacts
+    fake_capacity: float         # 0..100 class 3: upscaled resolution / duplicate FPS / black bars
     banding_score: float         # 0..100 class 4: 8-bit stair-step color banding
     purify_filters: list[str]    # adaptive ffmpeg pre-filters (deblock, hqdn3d, gradfun)
     prefer_10bit: bool           # True when 10-bit encoding avoids re-banding / saves bits
@@ -273,27 +275,69 @@ def measure_banding(frames: list[np.ndarray]) -> float:
     return round(float(np.clip((mean_r - 0.08) * 165.0, 0.0, 100.0)), 2)
 
 
+def measure_fake_capacity(
+    source_size: tuple[int, int] | None = None,
+    active_size: tuple[int, int] | None = None,
+    effective_size: tuple[int, int] | None = None,
+    duplicate_ratio: float = 0.0,
+) -> float:
+    """Measure class 3: wasted container capacity (0..100) from upscaling, duplicate FPS, and black bars."""
+    bar_waste = 0.0
+    if source_size is not None and active_size is not None:
+        src_px = max(1, source_size[0] * source_size[1])
+        act_px = max(0, min(src_px, active_size[0] * active_size[1]))
+        bar_waste = max(0.0, 1.0 - act_px / float(src_px))
+        if bar_waste < 0.02:
+            bar_waste = 0.0
+
+    res_waste = 0.0
+    if active_size is not None and effective_size is not None:
+        act_px = max(1, active_size[0] * active_size[1])
+        eff_px = max(0, min(act_px, effective_size[0] * effective_size[1]))
+        res_waste = max(0.0, 1.0 - eff_px / float(act_px))
+
+    # Only count genuine cadence duplication (>= 30% duplicate frames) as FPS bloat
+    fps_waste = float(np.clip(duplicate_ratio, 0.0, 1.0)) if duplicate_ratio >= 0.30 else 0.0
+
+    useful_ratio = (1.0 - bar_waste) * (1.0 - res_waste) * (1.0 - fps_waste)
+    return round(float(np.clip((1.0 - useful_ratio) * 100.0, 0.0, 100.0)), 2)
+
+
 def analyze_source_health(
     spatial_frames: list[np.ndarray],
     clips: list[list[np.ndarray]],
     spatial_noise: float,
     *,
     enable_purify: bool = True,
+    source_size: tuple[int, int] | None = None,
+    active_size: tuple[int, int] | None = None,
+    effective_size: tuple[int, int] | None = None,
+    duplicate_ratio: float = 0.0,
 ) -> SourceHealth:
-    """Evaluate the 4 unified defect classes and build an adaptive purification chain."""
+    """Evaluate all 4 unified defect classes and build an adaptive purification chain."""
     blockiness = measure_blockiness(spatial_frames)
     ringing = measure_ringing(spatial_frames)
     artifact_score = round(float(min(100.0, max(blockiness, 0.75 * blockiness + 0.45 * ringing))), 2)
     temporal_instability = measure_temporal_instability(clips, spatial_noise)
+    fake_capacity = measure_fake_capacity(
+        source_size=source_size,
+        active_size=active_size,
+        effective_size=effective_size,
+        duplicate_ratio=duplicate_ratio,
+    )
     banding_score = measure_banding(spatial_frames)
 
-    # Overall source health Q_src in [20, 100]
-    penalty = (
+    # Classes 1/2/4 signal cleanliness (used for VMAF target relaxation)
+    signal_penalty = (
         0.45 * artifact_score
         + 0.35 * temporal_instability
         + 0.20 * banding_score
     )
-    health_score = round(float(np.clip(100.0 - penalty, 20.0, 100.0)), 1)
+    signal_health = round(float(np.clip(100.0 - signal_penalty, 20.0, 100.0)), 1)
+
+    # Overall 4-class source health Q_src in [20, 100] including Class 3 fake capacity
+    total_penalty = signal_penalty + 0.50 * fake_capacity
+    health_score = round(float(np.clip(100.0 - total_penalty, 20.0, 100.0)), 1)
 
     purify_filters: list[str] = []
     if enable_purify:
@@ -319,10 +363,12 @@ def analyze_source_health(
 
     return SourceHealth(
         health_score=health_score,
+        signal_health=signal_health,
         temporal_instability=temporal_instability,
         blockiness=blockiness,
         ringing=ringing,
         artifact_score=artifact_score,
+        fake_capacity=fake_capacity,
         banding_score=banding_score,
         purify_filters=purify_filters,
         prefer_10bit=prefer_10bit,

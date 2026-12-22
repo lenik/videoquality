@@ -223,8 +223,8 @@ msgstr "內容:     {ctype} | SI {si:.1f} | TI {ti:.1f} | 雜訊 {no:.2f}"
 
 #: src/vq/report.py:84
 #, python-brace-format
-msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-msgstr "健康度:   {q:.0f}/100 | 區塊效應 {blk:.0f} | 振鈴 {rng:.0f} | 閃爍/雪花 {tmp:.0f} | 色帶 {bnd:.0f} | 淨化: {pf}"
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | fake {fk:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "健康度:   {q:.0f}/100 | 區塊效應 {blk:.0f} | 振鈴 {rng:.0f} | 閃爍/雪花 {tmp:.0f} | 虛高 {fk:.0f} | 色帶 {bnd:.0f} | 淨化: {pf}"
 
 #: src/vq/report.py:101
 #, python-brace-format
