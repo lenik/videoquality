@@ -107,7 +107,9 @@ vq_sources = [
 aq_sources = [
     'src/aq/__init__.py',
     'src/aq/probe.py',
+    'src/aq/dsp.py',
     'src/aq/analyze.py',
+    'src/aq/codecs.py',
     'src/aq/metrics.py',
     'src/aq/recommend.py',
     'src/aq/encode.py',

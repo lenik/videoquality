@@ -1,0 +1,151 @@
+= audioquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Benutzerbefehle
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Name
+
+audioquality - tatsächliche Audioqualität analysieren und platzsparende Kodierparameter empfehlen
+
+== Übersicht
+
+*audioquality* [_OPTION_]... _DATEI_...
+
+*audioquality* *-a* [*-r*] [_OPTION_]... _BEISPIEL_ [_ZIEL_...]
+
+== Beschreibung
+
+*audioquality* untersucht eigenständige Audiodateien oder Audiospuren in Videocontainern
+mit *ffprobe*, *ffmpeg* und NumPy, um den tatsächlichen Audioinhalt zu messen und
+unnötige Bytes ohne hörbaren Qualitätsverlust einzusparen.
+
+Gemessen werden:
+
+* *Effektive spektrale Bandbreite und Abtastrate* mittels Welch-gemittelter
+  FFT-Leistungsdichtespektren (Erkennung überabgetasteter Dateien und harter
+  Tiefpass-Abschnitte wie aus MP3 transkodierte Lossless-Dateien).
+* *Echte Kanalanzahl und räumliche Redundanz* (Erkennung von Pseudo-Stereo / Dual-Mono,
+  einzelnen stummen Kanälen sowie stummen Surround-Kanälen in 5.1/7.1-Spuren).
+* *Dynamik und Inhaltstyp* (RMS, Spitzenpegel, Crest-Faktor, Dynamikumfang, Aktivitätsanteil,
+  Spektralschwerpunkt und Flachheit) zur Klassifizierung als *silence*, *speech*,
+  *ambient*, *music* oder *complex_music*.
+* *Audio-Quellengesundheit* (Übersteuerung/Clipping, Gleichspannungsoffset, Grundrauschen,
+  mit Nullen aufgefülltes 24-Bit-PCM und vorgetäuschte Kapazität).
+
+Auf dieser Basis bestimmt *audioquality* automatisch Codec, Abtastrate, Kanalzahl, Bitrate
+(VBR `-q:a` für MP3) und Audiofilter und kopiert bereits wahrnehmungstransparente Spuren
+direkt (`-c:a copy`), um Generationsverluste zu vermeiden. Es wird auch von *videoquality*(1)
+aufgerufen.
+
+== Optionen
+
+*-q, --quality* _STUFE_::
+  Ziel-Qualitätsstufe: *high*, *balanced* (Standard) oder *compact*.
+
+*-c, --codec* _CODEC_::
+  Ziel-Audiocodec: *auto* (Standard), *opus*, *aac*, *mp3* oder *flac*.
+  Im Modus *auto* wird der effizienteste containerkompatible Codec gewählt
+  (*opus* für eigenständige Audiodateien, *aac* für MP4/M4A).
+
+*-s, --stream* _INDEX_::
+  Auszulesende Audiospur in Mehrspur- oder Videodateien (0-basierter Audio-Index).
+
+*-o, --output* _DATEI_::
+  Direkt nach _DATEI_ transkodieren (nur eine Eingabedatei). Bei Videoeingabe und
+  Videocontainer-Endung (`.mp4`, `.mkv`, `.webm`) wird der Videostream kopiert
+  (`-c:v copy`) und nur die Audiospur neu erstellt.
+
+*-a, --apply*::
+  Die erste Datei _BEISPIEL_ analysieren und _ZIEL_... nach vorheriger Schreibprüfung
+  atomar über temporäre Dateien im selben Verzeichnis ersetzen.
+
+*-p, --profile* [_DATEI_]::
+  Wiederverwendbares JSON-Qualitätsprofil speichern/laden (Standard: `<Beispiel>.prof`).
+  Existiert _DATEI_ nicht, wird analysiert und gespeichert; andernfalls direkt geladen
+  und angewendet. Von *videoquality*(1) erstellte Profile enthalten Video- und Audiodaten;
+  von *audioquality* erstellte Profile enthalten nur Audiodaten (für Videowerte löschen
+  und *videoquality* erneut ausführen).
+
+*-r, --recursive*::
+  Zusammen mit *-a*/*--apply* rekursiv Verzeichnisse nach Dateien mit der Endung von
+  _BEISPIEL_ durchsuchen.
+
+*--keep-surround*::
+  Echte 5.1/7.1-Surround-Kanäle beibehalten statt auf 2-Kanal-Stereo herunterzumischen.
+
+*--verify*::
+  Wahrnehmungsqualität mit ViSQOL MOS-LQO (1.0..5.0) prüfen, sofern die optionale
+  externe *visqol*-CLI installiert ist (andernfalls stillschweigend übersprungen).
+
+*--visqol-bin* _PFAD_::
+  Expliziter Pfad zur externen *visqol*-CLI (sonst automatische Suche über
+  `VISQOL_BIN` oder `PATH`).
+
+*--progress*::
+  Fortschrittsbalken und Statusmeldungen auf stderr anzeigen.
+
+*--json*::
+  Maschinenlesbaren JSON-Bericht ausgeben.
+
+*--ffmpeg-cmd*::
+  Nur den empfohlenen *ffmpeg*-Befehl ausgeben.
+
+*--samples* _N_::
+  Anzahl der Abtastfenster über die Gesamtlänge (Standard: 5).
+
+*--sample-duration* _SEK_::
+  Dauer jedes Abtastfensters in Sekunden (Standard: 4.0).
+
+*--force*::
+  Auch transkodieren, wenn die Audioquelle bereits optimal ist (*keep*).
+
+*--dry-run*::
+  Transkodierbefehl anzeigen, ohne *ffmpeg* auszuführen.
+
+*-v, --verbose*::
+  Für ausführlichere Protokollierung wiederholen (`-v` Phasen und Spektrum, `-vv`
+  weitere Details, `-vvv` vollständige *ffmpeg*/*ffprobe*-Befehle).
+
+*--quiet*::
+  Fortschritts- und Informationsmeldungen unterdrücken.
+
+*--version*::
+  Versionsinformationen ausgeben und beenden.
+
+== Beispiele
+
+Eine Audiodatei oder die Audiospur eines Videos analysieren:
+
+....
+audioquality recording.wav
+audioquality -s 0 movie.mp4
+....
+
+Eine aufgeblähte 96-kHz-Dual-Mono-WAV direkt nach Opus transkodieren:
+
+....
+audioquality -q balanced recording.wav -o recording.opus
+....
+
+Nur die Audiospur eines Videos neu kodieren und Video kopieren:
+
+....
+audioquality movie.mp4 -o movie_optimized.mp4
+....
+
+== Siehe auch
+
+*videoquality*(1), *eval-vmaf*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Autor
+
+Geschrieben von {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year} {project-author}.
+Lizenz AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>.

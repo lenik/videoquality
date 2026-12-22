@@ -1,0 +1,144 @@
+= audioquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: 用户命令
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== 名称
+
+audioquality - 分析实际音频质量并推荐不浪费字节的编码参数
+
+== 概要
+
+*audioquality* [_选项_]... _文件_...
+
+*audioquality* *-a* [*-r*] [_选项_]... _样本文件_ [_目标文件_...]
+
+== 描述
+
+*audioquality* 使用 *ffprobe*、*ffmpeg* 和 NumPy 检测独立音频文件或视频容器中的
+音轨，测量其实际音频内容并在不损害听觉质量的前提下消除浪费的字节。
+
+其测量内容包括：
+
+* *有效频谱带宽与采样率*：通过 Welch 平均 FFT 功率谱密度检测过采样文件和
+  陡峭低通截止（如由 MP3 转封装的无损文件）。
+* *真实声道数与空间冗余*：检测假立体声（双单声道）、单侧静默声道以及
+  5.1/7.1 音轨中的静默环绕声道。
+* *动态范围与内容分类*：测量 RMS、峰值、波峰因数、动态范围、活跃占比、
+  频谱质心和平坦度，将音频分为 *silence*、*speech*、*ambient*、*music*
+  或 *complex_music*。
+* *音频源健康度*：检测削波失真、直流偏移、底噪、补零 24 位 PCM 及虚标容量。
+
+基于上述测量结果，*audioquality* 按四维决策矩阵自动确定目标编码格式、采样率、
+声道数、码率（MP3 采用 VBR `-q:a`）及音频滤镜，并在达到听觉透明阈值时直接复制
+原流以避免代际损耗。也可由 *videoquality*(1) 自动调用以重建视频音轨。
+
+== 选项
+
+*-q, --quality* _档位_::
+  目标质量档位：*high*、*balanced*（默认）或 *compact*。
+
+*-c, --codec* _编码_::
+  目标音频编码：*auto*（默认）、*opus*、*aac*、*mp3* 或 *flac*。
+  在 *auto* 模式下，自动选择与输出容器兼容且最高效的编码（独立音频默认
+  *opus*，MP4/M4A 默认 *aac*）。
+
+*-s, --stream* _序号_::
+  在多音轨或视频文件中选择要分析的音频流（从 0 开始的音频流序号）。
+
+*-o, --output* _文件_::
+  直接转码输出到 _文件_（仅限单个输入文件）。若输入为视频且 _文件_ 为视频容器
+  扩展名（如 `.mp4`、`.mkv`、`.webm`），将无损复制视频流（`-c:v copy`）并仅重建
+  音频流。
+
+*-a, --apply*::
+  分析第一个 _样本文件_，在预检可写性后使用同目录临时文件原子替换所有 _目标文件_。
+
+*-p, --profile* [_文件_]::
+  保存或加载可复用的 JSON 质量配置文件（默认：`<样本>.prof`）。若 _文件_ 不存在，
+  则分析样本并写入配置；若已存在，则直接加载并应用于输出而无需重复分析。
+  由 *videoquality*(1) 生成的配置同时包含视频和音频信息，可供 *audioquality* 直接
+  复用；由 *audioquality* 生成的配置仅含音频信息，若需要视频结果请删除该文件并重新
+  运行 *videoquality*。
+
+*-r, --recursive*::
+  配合 *-a*/*--apply* 使用，递归扫描目录中与 _样本文件_ 扩展名一致的文件。
+
+*--keep-surround*::
+  保留真实的 5.1/7.1 环绕声道，不降混为通用播放的 2 声道立体声。
+
+*--verify*::
+  当系统已安装可选的外部 *visqol* CLI 时，计算转码输出的 ViSQOL MOS-LQO
+  （1.0..5.0）感知音质评分（未安装时静默跳过）。
+
+*--visqol-bin* _路径_::
+  指定外部 *visqol* CLI 可执行文件路径（省略时自动从 `VISQOL_BIN` 或 `PATH` 查找）。
+
+*--progress*::
+  在标准错误输出显示各阶段的进度条与状态消息。
+
+*--json*::
+  输出机器可读的 JSON 报告。
+
+*--ffmpeg-cmd*::
+  仅输出推荐的 *ffmpeg* 命令。
+
+*--samples* _数量_::
+  在时间轴上采样的窗口数量（默认：5）。
+
+*--sample-duration* _秒数_::
+  每个采样窗口的时长（单位秒，默认：4.0）。
+
+*--force*::
+  即使源音频已足够优化（*keep*），仍强制执行转码。
+
+*--dry-run*::
+  仅显示转码命令而不实际执行 *ffmpeg*。
+
+*-v, --verbose*::
+  重复使用以输出更详细日志（`-v` 显示阶段与频谱细节，`-vv` 更多细节，
+  `-vvv` 输出完整 *ffmpeg*/*ffprobe* 命令跟踪）。
+
+*--quiet*::
+  抑制进度与提示消息。
+
+*--version*::
+  输出版本信息并退出。
+
+== 示例
+
+分析独立音频文件或视频中的音轨：
+
+....
+audioquality recording.wav
+audioquality -s 0 movie.mp4
+....
+
+将冗余的双单声道 96 kHz WAV 直接转为高效 Opus：
+
+....
+audioquality -q balanced recording.wav -o recording.opus
+....
+
+仅重建视频中的音轨同时直接复制视频流：
+
+....
+audioquality movie.mp4 -o movie_optimized.mp4
+....
+
+== 另见
+
+*videoquality*(1), *eval-vmaf*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== 作者
+
+由 {project-author} <{project-email}> 编写。
+
+== 版权
+
+Copyright (C) {project-year} {project-author}。
+采用 AGPL-3.0-or-later 许可协议：<https://www.gnu.org/licenses/agpl-3.0.html>。

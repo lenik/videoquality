@@ -1,0 +1,152 @@
+= audioquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Comandos de usuario
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nombre
+
+audioquality - analizar la calidad real del audio y recomendar parámetros de codificación sin desperdiciar bytes
+
+== Sinopsis
+
+*audioquality* [_OPCIÓN_]... _ARCHIVO_...
+
+*audioquality* *-a* [*-r*] [_OPCIÓN_]... _MUESTRA_ [_DESTINO_...]
+
+== Descripción
+
+*audioquality* analiza archivos de audio independientes o pistas de audio dentro de
+contenedores de vídeo mediante *ffprobe*, *ffmpeg* y NumPy para medir el contenido real
+y eliminar bytes innecesarios sin degradar la calidad perceptiva.
+
+Mide:
+
+* *Ancho de banda espectral efectivo y frecuencia de muestreo* mediante densidad
+  espectral de potencia FFT promediada de Welch (detecta archivos sobremuestreados y
+  cortes paso-bajo abruptos, como archivos sin pérdida transcodificados desde MP3).
+* *Número real de canales y redundancia espacial* (detecta falso estéreo / doble mono,
+  un canal en silencio y canales envolventes silenciosos en pistas 5.1/7.1).
+* *Dinámica y tipo de contenido* (RMS, pico, factor de cresta, rango dinámico, proporción
+  activa, centroide y planitud espectral) para clasificar el audio como *silence*,
+  *speech*, *ambient*, *music* o *complex_music*.
+* *Salud de la fuente de audio* (recorte/clipping, desplazamiento CC, piso de ruido,
+  PCM de 24 bits rellenado con ceros y capacidad ficticia).
+
+Con estas mediciones, *audioquality* elige automáticamente códec, frecuencia de muestreo,
+canales, tasa de bits (VBR `-q:a` para MP3) y filtros de audio, copiando directamente
+(`-c:a copy`) cuando el flujo ya alcanza el umbral de transparencia perceptiva. También
+es invocado automáticamente por *videoquality*(1).
+
+== Opciones
+
+*-q, --quality* _NIVEL_::
+  Nivel de calidad objetivo: *high*, *balanced* (predeterminado) o *compact*.
+
+*-c, --codec* _CÓDEC_::
+  Códec de audio objetivo: *auto* (predeterminado), *opus*, *aac*, *mp3* o *flac*.
+  En modo *auto* selecciona el códec más eficiente compatible con el contenedor de
+  salida (*opus* para audio independiente, *aac* para MP4/M4A).
+
+*-s, --stream* _ÍNDICE_::
+  Seleccionar la pista de audio a analizar en archivos multipista o de vídeo (índice
+  de audio basado en 0).
+
+*-o, --output* _ARCHIVO_::
+  Transcodificar directamente a _ARCHIVO_ (solo un archivo de entrada). Si la entrada
+  es vídeo y _ARCHIVO_ tiene extensión de contenedor de vídeo (`.mp4`, `.mkv`, `.webm`),
+  el vídeo se copia (`-c:v copy`) mientras se recrea la pista de audio.
+
+*-a, --apply*::
+  Analizar el primer archivo _MUESTRA_ y recodificar _DESTINO_... en su sitio de forma
+  atómica mediante archivos temporales tras comprobar permisos de escritura.
+
+*-p, --profile* [_ARCHIVO_]::
+  Guardar/cargar un perfil de calidad JSON reutilizable (predeterminado: `<muestra>.prof`).
+  Si _ARCHIVO_ no existe, analiza la muestra y guarda el perfil; de lo contrario lo carga
+  directamente sin volver a analizar. Los perfiles de *videoquality*(1) contienen vídeo y
+  audio; los de *audioquality* solo audio (elimine el archivo y vuelva a ejecutar
+  *videoquality* si necesita resultados de vídeo).
+
+*-r, --recursive*::
+  Con *-a*/*--apply*, recorrer directorios recursivamente buscando archivos con la misma
+  extensión que _MUESTRA_.
+
+*--keep-surround*::
+  Conservar canales envolventes 5.1/7.1 reales en lugar de mezclarlos a estéreo de 2 canales.
+
+*--verify*::
+  Medir la calidad perceptiva ViSQOL MOS-LQO (1.0..5.0) de la salida si está instalado el
+  binario externo opcional *visqol* (se omite silenciosamente si no está disponible).
+
+*--visqol-bin* _RUTA_::
+  Ruta explícita al binario externo *visqol* (se detecta automáticamente vía `VISQOL_BIN`
+  o `PATH` si se omite).
+
+*--progress*::
+  Mostrar barra de progreso y mensajes de estado en stderr.
+
+*--json*::
+  Generar un informe JSON legible por máquina.
+
+*--ffmpeg-cmd*::
+  Imprimir únicamente el comando *ffmpeg* recomendado.
+
+*--samples* _N_::
+  Número de ventanas de muestreo a lo largo de la duración (predeterminado: 5).
+
+*--sample-duration* _SEG_::
+  Duración en segundos de cada ventana de muestreo (predeterminado: 4.0).
+
+*--force*::
+  Transcodificar incluso cuando el audio origen ya es óptimo (*keep*).
+
+*--dry-run*::
+  Mostrar el comando de transcodificación sin ejecutar *ffmpeg*.
+
+*-v, --verbose*::
+  Repetir para obtener más detalles (`-v` fases y espectro, `-vv` detalles extra,
+  `-vvv` traza completa de comandos *ffmpeg*/*ffprobe*).
+
+*--quiet*::
+  Suprimir mensajes de progreso e información.
+
+*--version*::
+  Mostrar información de versión y salir.
+
+== Ejemplos
+
+Analizar un archivo de audio o la pista de audio de un vídeo:
+
+....
+audioquality recording.wav
+audioquality -s 0 movie.mp4
+....
+
+Transcodificar un WAV 96 kHz doble mono a Opus compacto:
+
+....
+audioquality -q balanced recording.wav -o recording.opus
+....
+
+Recrear solo la pista de audio de un vídeo copiando el flujo de vídeo:
+
+....
+audioquality movie.mp4 -o movie_optimized.mp4
+....
+
+== Véase también
+
+*videoquality*(1), *eval-vmaf*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Autor
+
+Escrito por {project-author} <{project-email}>.
+
+== Derechos de autor
+
+Copyright (C) {project-year} {project-author}.
+Licencia AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>.

@@ -1,0 +1,12 @@
+tar-ignore
+tar-ignore = "build"
+tar-ignore = "builddir"
+tar-ignore = ".cache"
+tar-ignore = ".vibe"
+tar-ignore = ".vscode"
+tar-ignore = "__pycache__"
+tar-ignore = "*.pyc"
+tar-ignore = "*.pyo"
+tar-ignore = "packaging/win32/*/stage"
+tar-ignore = "packaging/win32/*/out"
+tar-ignore = "rpmbuild"

@@ -1,0 +1,149 @@
+= audioquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: ユーザーコマンド
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== 名前
+
+audioquality - 実際の音声品質を解析し、無駄のないエンコード設定を推奨する
+
+== 書式
+
+*audioquality* [_オプション_]... _ファイル_...
+
+*audioquality* *-a* [*-r*] [_オプション_]... _サンプル_ [_対象_...]
+
+== 説明
+
+*audioquality* は *ffprobe*、*ffmpeg*、NumPy を用いて単体音声ファイルや
+動画コンテナ内の音声トラックを解析し、聴感品質を損なわずに余分なバイトを
+削減する最適なエンコードパラメータを決定します。
+
+主な測定項目：
+
+* *有効スペクトル帯域幅とサンプリング周波数*：Welch 平均 FFT パワースペクトル
+  密度により、過剰サンプリングや急峻なローパス遮断（MP3 由来ロスレスなど）を検出。
+* *実効チャンネル数と空間冗長性*：疑似ステレオ（デュアルモノ）、片側無音チャンネル、
+  5.1/7.1 の無音サラウンドチャンネルを検出。
+* *ダイナミクスとコンテンツ種別*：RMS、ピーク、クレストファクター、ダイナミックレンジ、
+  アクティブ率、スペクトル重心・平坦度から *silence*、*speech*、*ambient*、*music*、
+  *complex_music* に分類。
+* *音源の健全性*：クリッピング、DC オフセット、ノイズフロア、ゼロ埋め 24 ビット PCM、
+  水増し容量を評価。
+
+これらの結果に基づき、コーデック、サンプリング周波数、チャンネル数、ビットレート
+（MP3 は VBR `-q:a`）、音声フィルタを自動決定し、すでに聴感透過水準を満たす
+ストリームは再エンコードせず直接コピー（`-c:a copy`）します。*videoquality*(1)
+からも自動的に呼び出されます。
+
+== オプション
+
+*-q, --quality* _ティア_::
+  目標品質ティア：*high*、*balanced*（既定）、または *compact*。
+
+*-c, --codec* _コーデック_::
+  出力音声コーデック：*auto*（既定）、*opus*、*aac*、*mp3*、または *flac*。
+  *auto* では出力コンテナ互換で最も効率的なコーデックを選択します
+  （単体音声は *opus*、MP4/M4A は *aac*）。
+
+*-s, --stream* _番号_::
+  マルチトラックまたは動画ファイルで解析する音声ストリーム（0 始まりの音声番号）。
+
+*-o, --output* _ファイル_::
+  _ファイル_ へ直接トランスコード（単一入力のみ）。動画入力かつ出力が動画コンテナ
+  拡張子（`.mp4`、`.mkv`、`.webm`）の場合は映像をコピー（`-c:v copy`）して音声のみ
+  再作成します。
+
+*-a, --apply*::
+  最初の _サンプル_ を解析し、書き込み事前検査のうえ同一ディレクトリ内の一時ファイルを
+  用いて _対象_... をアトミックに上書き再エンコードします。
+
+*-p, --profile* [_ファイル_]::
+  再利用可能な JSON 品質プロファイルを保存/読込します（既定：`<サンプル>.prof`）。
+  _ファイル_ が存在しない場合は解析結果を保存し、存在する場合は再解析せずに直接
+  適用します。*videoquality*(1) 作成のプロファイルには映像と音声の両方が含まれます。
+  *audioquality* 作成のプロファイルは音声のみのため、映像解析が必要な場合は削除して
+  *videoquality* を再実行してください。
+
+*-r, --recursive*::
+  *-a*/*--apply* と併用し、_サンプル_ と同じ拡張子のファイルを再帰検索します。
+
+*--keep-surround*::
+  真の 5.1/7.1 サラウンドを 2ch ステレオへダウンミックスせず保持します。
+
+*--verify*::
+  任意の外部 *visqol* CLI が利用可能な場合、出力音声の ViSQOL MOS-LQO（1.0..5.0）
+  知覚品質を計測します（未導入時はスキップ）。
+
+*--visqol-bin* _パス_::
+  外部 *visqol* CLI バイナリのパスを明示指定します（省略時は `VISQOL_BIN` または
+  `PATH` から自動検出）。
+
+*--progress*::
+  各フェーズの進捗バーと状態を標準エラー出力に表示します。
+
+*--json*::
+  機械可読な JSON レポートを出力します。
+
+*--ffmpeg-cmd*::
+  推奨される *ffmpeg* コマンドのみを表示します。
+
+*--samples* _数_::
+  タイムライン上のサンプリング区間数（既定：5）。
+
+*--sample-duration* _秒_::
+  各サンプリング区間の長さ（秒、既定：4.0）。
+
+*--force*::
+  元音声がすでに最適（*keep*）であっても強制的に再エンコードします。
+
+*--dry-run*::
+  *ffmpeg* を実行せずにコマンドのみ表示します。
+
+*-v, --verbose*::
+  繰り返し指定で詳細ログを増やします（`-v` フェーズとスペクトル詳細、`-vv` 追加詳細、
+  `-vvv` *ffmpeg*/*ffprobe* コマンド全文）。
+
+*--quiet*::
+  進捗および情報メッセージを抑止します。
+
+*--version*::
+  バージョン情報を表示して終了します。
+
+== 使用例
+
+音声ファイルまたは動画の音声トラックを解析：
+
+....
+audioquality recording.wav
+audioquality -s 0 movie.mp4
+....
+
+冗長なデュアルモノ 96 kHz WAV をコンパクトな Opus へ変換：
+
+....
+audioquality -q balanced recording.wav -o recording.opus
+....
+
+映像を無劣化コピーしつつ音声トラックのみ再構築：
+
+....
+audioquality movie.mp4 -o movie_optimized.mp4
+....
+
+== 関連項目
+
+*videoquality*(1), *eval-vmaf*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== 著者
+
+{project-author} <{project-email}>
+
+== 著作権
+
+Copyright (C) {project-year} {project-author}.
+ライセンス AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>.

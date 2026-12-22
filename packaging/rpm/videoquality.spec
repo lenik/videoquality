@@ -9,7 +9,7 @@ Name:           videoquality
 Version:        %{version}
 Release:        1%{?dist}
 BuildArch:      noarch
-Summary:        Analyze actual video quality and recommend optimal encoding settings
+Summary:        Analyze actual video and audio quality and recommend optimal encoding settings
 
 License:        AGPL-3.0-or-later
 URL:            https://github.com/lenik/videoquality
@@ -62,6 +62,7 @@ meson install -C build --destdir=%{buildroot}
 %{_mandir}/man1/audioquality.1*
 %{_mandir}/man1/eval-vmaf.1*
 %{_mandir}/*/man1/videoquality.1*
+%{_mandir}/*/man1/audioquality.1*
 %{_mandir}/*/man1/eval-vmaf.1*
 %{_datadir}/doc/%{name}/
 %{_datadir}/locale/*/LC_MESSAGES/videoquality.mo
