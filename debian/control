@@ -9,10 +9,14 @@ Rules-Requires-Root: no
 
 Package: videoquality
 Architecture: any
-Depends: 
-    python3, 
+Depends:
+    ffmpeg,
+    python3,
+    python3-numpy,
     ${misc:Depends}
-Description: Meson-based CLI project template with example app
- videoquality is a template repository for small Python command-line utilities.
- It currently ships the videoquality example application and Debian packaging
- metadata, and includes Python unittest integration.
+Description: Analyze actual video quality and recommend optimal encoding settings
+ videoquality inspects video files using ffprobe, ffmpeg, and NumPy to measure
+ effective resolution (2D FFT spectral roll-off and round-trip SSIM), true
+ unique frame rate (duplicate-frame cadence), black-bar crop area, and spatial
+ or temporal complexity. It recommends non-wasteful encoding parameters and can
+ optionally transcode videos directly.

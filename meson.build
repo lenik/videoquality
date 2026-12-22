@@ -33,6 +33,7 @@ bindir = prefix / get_option('bindir')
 datadir = prefix / get_option('datadir')
 localedir = prefix / get_option('localedir')
 mandir = prefix / get_option('mandir')
+pkgdatadir = datadir / meson.project_name()
 pkgdocdir = datadir / 'doc' / meson.project_name()
 
 subdir('po')
@@ -60,7 +61,35 @@ commons_mod = custom_target(
     command: ['cp', '@INPUT@', '@OUTPUT@'],
     build_by_default: true,
     install: true,
-    install_dir: bindir,
+    install_dir: pkgdatadir,
+)
+
+vq_sources = [
+    'src/vq/__init__.py',
+    'src/vq/probe.py',
+    'src/vq/analyze.py',
+    'src/vq/metrics.py',
+    'src/vq/recommend.py',
+    'src/vq/encode.py',
+]
+
+vq_build_pkg = custom_target(
+    'vq-pkg',
+    input: vq_sources,
+    output: 'vq',
+    command: [
+        py,
+        '-c',
+        'import os, shutil, sys; dst = sys.argv[1]; os.makedirs(dst, exist_ok=True); [shutil.copy2(p, os.path.join(dst, os.path.basename(p))) for p in sys.argv[2:]]',
+        '@OUTPUT@',
+        '@INPUT@',
+    ],
+    build_by_default: true,
+)
+
+install_data(
+    vq_sources,
+    install_dir: pkgdatadir / 'vq',
 )
 
 install_data(

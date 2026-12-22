@@ -1,3 +1,18 @@
+videoquality (0.1.0) unstable; urgency=medium
+
+  * Implement video quality analyzer (ffprobe metadata, cropdetect, 2D FFT &
+    round-trip SSIM effective resolution, duplicate-frame true FPS cadence,
+    spatial/temporal complexity and noise estimation).
+  * Add per-title VMAF convex-hull recommendation engine (libvmaf, standalone
+    Netflix vmaf CLI, or SSIM fallback), ITU-T P.910 SI/TI metrics, mpdecimate-
+    style 8x8 block duplicate-frame cadence detection, VBV maxrate/bufsize caps,
+    keep-vs-reencode & anti-bloat guards, JSON/ffmpeg-cmd output, and optional
+    built-in transcoding (-o/--output with --verify).
+  * Update Meson build, Debian dependencies (ffmpeg, python3-numpy), manpage,
+    bash completion, and unit/integration tests.
+
+ -- Lenik <pub.lenik@bodz.net>  Tue, 22 Dec 2026 16:20:00 +0800
+
 videoquality (0.0.1) unstable; urgency=medium
 
   * Initial release
