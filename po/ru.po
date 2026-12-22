@@ -7,79 +7,265 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality 3b1f339-dirty\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "PO-Revision-Date: 2026-04-24 22:31+0800\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "Авторские права (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr ""
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "Лицензия AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr ""
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr ""
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr ""
-
-#: src/videoquality.c:46
-#, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr ""
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr ""
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr ""
+msgstr "Это свободное программное обеспечение: вы можете свободно изменять и распространять его.\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr ""
+msgstr "Этот проект выступает против эксплуатации и гегемонии ИИ.\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "Этот проект отвергает бездумное лицензирование в стиле MIT и политически наивное лицензирование в стиле BSD.\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr ""
+msgstr "НИКАКИХ ГАРАНТИЙ НЕ ПРЕДОСТАВЛЯЕТСЯ в пределах, допускаемых законом.\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "Анализ реального качества видео (эффективное разрешение, истинный FPS, чёрные полосы, сложность SI/TI, выпуклая оболочка VMAF) и подбор или применение оптимальных параметров кодирования без лишнего битрейта."
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "Сообщать об ошибках: <{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "входные видеофайлы для анализа"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "целевой уровень качества: high (VMAF 96), balanced (93.5), compact (89) (по умолчанию: balanced)"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "переопределить целевую оценку воспринимаемого качества (напр., 94.0)"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "целевой видеокодек: h265, h264, av1, vp9 (по умолчанию: h265)"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "переопределить пресет скорости кодировщика (напр., medium, slow, 6)"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "перекодировать напрямую в FILE (только для одного входного файла)"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "проанализировать первый файл SAMPLE и атомарно перекодировать FILES... на месте"
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "с -a/--apply рекурсивно обходить каталоги, выбирая файлы с расширением SAMPLE"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "показывать индикатор выполнения и статус в stderr для всех этапов"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "измерить полный VMAF/SSIM результата относительно исходника (с -o или -a)"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "путь к автономному бинарнику Netflix vmaf CLI (определяется автоматически)"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "исключить ограничения VBV -maxrate/-bufsize из рекомендуемой команды ffmpeg"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "вывести машиночитаемый отчёт JSON"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "вывести только рекомендуемую команду ffmpeg"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "пропустить пробную калибровку VMAF (использовать быструю эвристику)"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "число окон выборки по длительности видео (по умолчанию: 5)"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "длительность каждого окна выборки в секундах (по умолчанию: 2.0)"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "отключить обнаружение и обрезку чёрных полос"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "отключить адаптивные фильтры очистки дефектов (deblock/hqdn3d/gradfun)"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "перекодировать, даже если исходник уже оптимален"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "показать команду перекодирования без запуска ffmpeg"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "повторите для более подробного вывода"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "подавить индикатор выполнения и информационные сообщения"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "вывести информацию о версии и выйти"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "Проверка прав записи для {n} целевых файлов..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: ошибка: предварительная проверка записи не пройдена (отмена до начала работы):\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "Анализ образца видео: {path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "Применение параметров образца к {n} целевым файлам...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "Применение параметров к {n} файлам..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] ПРОПУСК  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] ГОТОВО  {path} ({orig} -> {new}, экономия {sav:+.1f}%{ver})\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "Завершено: закодировано {done}, пропущено {skip}, всего {orig} -> {new} (экономия {sav:+.1f}%)"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: ошибка: требуется хотя бы один входной ФАЙЛ\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: ошибка: --apply и --output нельзя использовать одновременно\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: ошибка: для --recursive требуется -a/--apply\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: ошибка: --output можно использовать только с одним входным ФАЙЛОМ\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "Проверка {path}..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "Источник: {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "Аудио:    {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "нет"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "Измерено: эфф. {ew}x{eh} (FFT ~{fw}x{fh}) | реальн. FPS {efps:.2f} ({dup:.0f}% дубл.) | обрезка: {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "Контент:  {ctype} | SI {si:.1f} | TI {ti:.1f} | шум {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Качество: {q:.0f}/100 | блоки {blk:.0f} | звон {rng:.0f} | мерцание {tmp:.0f} | бандинг {bnd:.0f} | очистка: {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "Значения SSIM: {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "оставить ({fps:.2f} fps)"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr " (эвристика)"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "Действие: {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "Оценка:   {br}{vbv} (~{size}, {sav:+.1f}% к исх.) | аудио: {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "Кодирование: пропущено ({path})"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "Закодировано: {path} ({size}, экономия {sav:.1f}%{ver})"

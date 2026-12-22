@@ -7,77 +7,264 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality 3b1f339-dirty\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "PO-Revision-Date: 2026-04-24 22:31+0800\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: ta\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "பதிப்புரிமை (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr ""
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "உரிமம் AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr ""
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr ""
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr ""
-
-#: src/videoquality.c:46
-#, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr ""
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr ""
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr ""
+msgstr "இது கட்டற்ற மென்பொருள்: இதை மாற்றவும் மறுபகிர்வு செய்யவும் உங்களுக்கு உரிமை உள்ளது.\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr ""
+msgstr "இந்த திட்டம் AI சுரண்டலையும் AI ஆதிக்கத்தையும் எதிர்க்கிறது.\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "இந்த திட்டம் சிந்தனையற்ற MIT பாணி உரிமத்தையும் அரசியல் ரீதியாக அப்பாவியான BSD பாணி உரிமத்தையும் நிராகரிக்கிறது.\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr ""
+msgstr "சட்டத்தால் அனுமதிக்கப்பட்ட அளவிற்கு எந்த உத்தரவாதமும் இல்லை.\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "வீடியோவின் உண்மையான தரத்தை (பயனுள்ள தீர்மானம், உண்மையான FPS, கருப்பு பட்டைகள், SI/TI சிக்கல்தன்மை, VMAF குவிவு ஓடு) பகுப்பாய்வு செய்து வீணில்லாத சிறந்த குறியாக்க அமைப்புகளை பரிந்துரைக்கும் அல்லது பயன்படுத்தும்."
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "பிழைகளைத் தெரிவிக்க: <{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "பகுப்பாய்வு செய்ய உள்ளீட்டு வீடியோ கோப்பு(கள்)"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "இலக்கு தர நிலை: high (VMAF 96), balanced (93.5), compact (89) (இயல்புநிலை: balanced)"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "இலக்கு உணர்வுத் தர மதிப்பெண்ணை மாற்றவும் (எ.கா. 94.0)"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "இலக்கு வீடியோ கோடெக்: h265, h264, av1, vp9 (இயல்புநிலை: h265)"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "குறியாக்கி வேக முன்னமைப்பை மாற்றவும் (எ.கா. medium, slow, 6)"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "நேரடியாக FILE-க்கு டிரான்ஸ்கோட் செய் (ஒரே உள்ளீட்டு கோப்பு மட்டும்)"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "முதல் SAMPLE கோப்பை பகுப்பாய்வு செய்து FILES... ஐ அதே இடத்தில் அணுமுறையில் மறுகுறியாக்குக"
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "-a/--apply உடன் SAMPLE நீட்டிப்புடன் பொருந்தும் கோப்புறைகளை சுழல்முறையில் தேடு"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "அனைத்து நிலைகளுக்கும் stderr-இல் முன்னேற்றப் பட்டி மற்றும் நிலைச் செய்திகளைக் காட்டு"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "மூலத்துடன் ஒப்பிட்டு டிரான்ஸ்கோட் வெளியீட்டின் முழு வீடியோ VMAF/SSIM அளவிடு (-o அல்லது -a உடன்)"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "தனித்த Netflix vmaf CLI இயங்கியின் பாதை (விட்டால் தானாகக் கண்டறியப்படும்)"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "பரிந்துரைக்கப்பட்ட ffmpeg கட்டளையிலிருந்து -maxrate/-bufsize VBV வரம்புகளைத் தவிர்க்கவும்"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "இயந்திரம் படிக்கக்கூடிய JSON அறிக்கையை வெளியிடு"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "பரிந்துரைக்கப்பட்ட ffmpeg கட்டளையை மட்டும் அச்சிடு"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "VMAF சோதனை அளவுத்திருத்தத்தைத் தவிர் (வேகமான அனுமான மதிப்பீட்டைப் பயன்படுத்து)"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "காலவரிசையில் உள்ள மாதிரி சாளரங்களின் எண்ணிக்கை (இயல்புநிலை: 5)"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "ஒவ்வொரு மாதிரி சாளரத்தின் கால அளவு வினாடிகளில் (இயல்புநிலை: 2.0)"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "கருப்பு பட்டை வெட்டு கண்டறிதலை முடக்கு"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "தகவமைப்பு குறைபாடு சுத்திகரிப்பு வடிகட்டிகளை (deblock/hqdn3d/gradfun) முடக்கு"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "மூலம் ஏற்கனவே சிறப்பாக இருந்தாலும் டிரான்ஸ்கோட் செய்"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "ffmpeg இயக்காமல் டிரான்ஸ்கோட் கட்டளையைக் காட்டு"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "மேலும் விரிவான பதிவுக்கு மீண்டும் குறிப்பிடவும்"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "முன்னேற்றம் மற்றும் தகவல் செய்திகளை மறை"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "பதிப்புத் தகவலை வெளியிட்டு வெளியேறு"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "{n} இலக்கு கோப்புகளின் எழுது அனுமதி சரிபார்க்கப்படுகிறது..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: பிழை: முன் எழுது அனுமதி சரிபார்ப்பு தோல்வி (வேலைக்கு முன் நிறுத்தப்பட்டது):\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "மாதிரி வீடியோ பகுப்பாய்வு செய்யப்படுகிறது: {path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "{n} இலக்கு கோப்புகளுக்கு மாதிரி அமைப்புகள் பயன்படுத்தப்படுகின்றன...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "{n} கோப்புகளுக்கு அமைப்புகள் பயன்படுத்தப்படுகின்றன..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] தவிர்ப்பு  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] முடிந்தது  {path} ({orig} -> {new}, {sav:+.1f}% சேமிப்பு{ver})\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "முடிந்தது: {done} குறியாக்கப்பட்டது, {skip} தவிர்க்கப்பட்டது, மொத்தம் {orig} -> {new} ({sav:+.1f}% சேமிப்பு)"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: பிழை: குறைந்தது ஒரு உள்ளீட்டு FILE தேவை\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: பிழை: --apply மற்றும் --output ஒன்றாகப் பயன்படுத்த முடியாது\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: பிழை: --recursive-க்கு -a/--apply தேவை\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: பிழை: --output ஒரே ஒரு உள்ளீட்டு FILE உடன் மட்டுமே பயன்படுத்த முடியும்\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "{path} ஆய்வு செய்யப்படுகிறது..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "மூலம்:    {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "ஒலி:      {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "இல்லை"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "அளவிடப்பட்டது: பயனுள்ள {ew}x{eh} (FFT ~{fw}x{fh}) | உண்மை FPS {efps:.2f} ({dup:.0f}% நகல்) | வெட்டு: {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "உள்ளடக்கம்: {ctype} | SI {si:.1f} | TI {ti:.1f} | இரைச்சல் {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "தரம்:     {q:.0f}/100 | பிளாக் {blk:.0f} | வளையம் {rng:.0f} | மினுமினுப்பு {tmp:.0f} | பட்டை {bnd:.0f} | சுத்தி: {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "SSIM மதிப்பு: {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "வைத்திரு ({fps:.2f} fps)"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr " (அனுமானம்)"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "செயல்:    {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "மதிப்பீடு: {br}{vbv} (~{size}, மூலத்துடன் {sav:+.1f}%) | ஒலி: {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "குறியாக்கம்: தவிர்க்கப்பட்டது ({path})"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "குறியாக்கப்பட்டது: {path} ({size}, {sav:.1f}% சேமிப்பு{ver})"

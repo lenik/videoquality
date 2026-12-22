@@ -1,0 +1,126 @@
+= videoquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Benutzerbefehle
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Name
+
+videoquality - tatsächliche Videoqualität analysieren und optimale Kodierparameter empfehlen
+
+== Übersicht
+
+*videoquality* [_OPTION_]... _DATEI_...
+
+*videoquality* *-a*|*--apply* [*-r*|*--recursive*] [_OPTION_]... _BEISPIEL_ [_DATEIEN_...]
+
+== Beschreibung
+
+*videoquality* untersucht eine oder mehrere Videodateien mithilfe von *ffprobe*(1), *ffmpeg*(1) und NumPy, um die tatsächlichen visuellen Eigenschaften zu bestimmen, statt den Container-Metadaten blind zu vertrauen:
+
+* Erkennung schwarzer Balken (*cropdetect*-Konsens über mehrere Stichprobenfenster).
+* Effektive Auflösung mittels 2D-FFT-Spektralabfall und Roundtrip-SSIM-Prüfung (Herunter-/Hochskalieren).
+* Echte Bildrate (einzigartige FPS) durch Erkennung duplizierter Einzelbilder.
+* Räumliche Komplexität (SI), zeitliche Bewegung (TI) und 4-Klassen-Quellgesundheit (zeitliches Rauschen, 8x8-DCT-Blockartefakte, Scheinkapazität, 8-Bit-Banding).
+
+Anhand dieser Messwerte empfiehlt *videoquality* optimale Auflösung, Bildrate, Zuschnitt, Quellreinigung, CRF, Bitrate und Audioverarbeitung und kann direkt (*-o*) oder im Stapel atomar am Originalort (*-a*) transkodieren.
+
+== Optionen
+
+*-q, --quality* _STUFE_::
+  Zielqualitätsstufe: *high* (VMAF 96), *balanced* (VMAF 93.5, Standard) oder *compact* (VMAF 89).
+
+*--min-vmaf* _WERT_::
+  Zielwert der wahrgenommenen VMAF-Qualität überschreiben (z. B. *94.0*).
+
+*-c, --codec* _CODEC_::
+  Ziel-Videocodec: *h265* (Standard), *h264*, *av1* oder *vp9*.
+
+*--preset* _PRESET_::
+  Geschwindigkeitsvoreinstellung des Encoders überschreiben (z. B. *medium*, *slow* oder *6*).
+
+*-o, --output* _DATEI_::
+  Direkt nach _DATEI_ transkodieren (nur eine Eingabedatei).
+
+*-a, --apply*::
+  Analysiert die erste _BEISPIEL_-Datei einmalig und wendet die ermittelten Kodierparameter auf alle Zieldateien _DATEIEN_... direkt vor Ort an. Prüft vor schwerer Arbeit die Schreibrechte aller Zieldateien und Elternverzeichnisse, schreibt in eine benachbarte temporäre Datei und ersetzt das Original atomar.
+
+*-r, --recursive*::
+  Durchsucht mit *-a*/*--apply* Verzeichnisargumente rekursiv nach Dateien mit derselben Erweiterung wie _BEISPIEL_.
+
+*--progress*::
+  Zeigt Fortschrittsbalken und Statusmeldungen auf stderr für alle Phasen an.
+
+*--verify*::
+  Misst den VMAF-Wert (oder SSIM-Fallback) der Ausgabedatei gegen die Quelle (mit *-o* oder *-a*).
+
+*--vmaf-bin* _PFAD_::
+  Pfad zur eigenständigen Netflix-*vmaf*-CLI-Binärdatei (wird sonst automatisch erkannt).
+
+*--no-vbv*::
+  Lässt VBV-Bandbreitenbegrenzungen *-maxrate* / *-bufsize* weg.
+
+*--json*::
+  Maschinenlesbaren JSON-Bericht ausgeben.
+
+*--ffmpeg-cmd*::
+  Nur den empfohlenen *ffmpeg*-Befehl ausgeben.
+
+*--fast*::
+  VMAF-Probekodierung überspringen und schnelle heuristische Schätzung verwenden.
+
+*--samples* _N_::
+  Anzahl der Stichprobenfenster über die Laufzeit (Standard: *5*).
+
+*--sample-duration* _SEK_::
+  Dauer jedes Stichprobenfensters in Sekunden (Standard: *2.0*).
+
+*--no-crop*::
+  Erkennung schwarzer Balken deaktivieren.
+
+*--no-purify*::
+  Adaptive Quellreinigungsfilter (*deblock*, *hqdn3d*, *gradfun*) deaktivieren.
+
+*--force*::
+  Auch dann transkodieren, wenn die Analyse empfiehlt, die Quelle zu behalten.
+
+*--dry-run*::
+  Transkodierbefehl anzeigen, ohne *ffmpeg* auszuführen.
+
+*-v, --verbose*::
+  Zusätzliche Diagnosedaten wie Roundtrip-SSIM je Auflösung anzeigen.
+
+*--quiet*::
+  Fortschritts- und Informationsmeldungen unterdrücken.
+
+*-h, --help*::
+  Kurzhilfe ausgeben und beenden.
+
+*--version*::
+  Versions- und Lizenzinformationen ausgeben und beenden.
+
+== Rückgabewert
+
+*0*::
+  Erfolg.
+
+*1*::
+  Fehler beim Prüfen, Analysieren oder Transkodieren einer Datei.
+
+*2*::
+  Ungültige Befehlszeilenargumente.
+
+== Autor
+
+Geschrieben von {project-author} <{project-email}>.
+
+== Urheberrecht
+
+Copyright (C) {project-year}.
+Lizenz AGPL-3.0-or-later.
+Dies ist freie Software: Sie dürfen sie gemäß den Bedingungen der GNU Affero General Public License ändern und weitergeben.
+Es besteht KEINERLEI GARANTIE.
+Siehe die Datei LICENSE für den vollständigen Lizenztext einschließlich der Zusatzbedingungen gegen KI-Ausbeutung und KI-Hegemonie.

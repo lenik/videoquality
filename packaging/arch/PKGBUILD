@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# stub — align with debian/control and Meson install
+# aligned with debian/control and Meson install
 pkgname=videoquality
 pkgver=0.0.0
 pkgrel=1
-pkgdesc="Meson-based CLI template"
+pkgdesc="Analyze actual video quality and recommend optimal encoding settings"
 arch=('any')
 url="https://github.com/lenik/videoquality"
 license=('AGPL-3.0-or-later')
-depends=('bash')
-makedepends=('meson' 'ninja' 'asciidoctor')
+depends=('python' 'python-numpy' 'ffmpeg')
+makedepends=('meson' 'ninja' 'gettext' 'asciidoctor')
 source=()
 sha256sums=()
 

@@ -1,0 +1,126 @@
+= videoquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Comandos de usuario
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nombre
+
+videoquality - analizar la calidad real de un vídeo y recomendar parámetros de codificación sin desperdicio
+
+== Sinopsis
+
+*videoquality* [_OPCIÓN_]... _ARCHIVO_...
+
+*videoquality* *-a*|*--apply* [*-r*|*--recursive*] [_OPCIÓN_]... _MUESTRA_ [_ARCHIVOS_...]
+
+== Descripción
+
+*videoquality* inspecciona uno o varios archivos de vídeo usando *ffprobe*(1), *ffmpeg*(1) y NumPy para medir las características visuales reales del contenido en lugar de confiar ciegamente en los metadatos del contenedor:
+
+* Detección de bandas negras (*cropdetect* por consenso entre ventanas de muestreo).
+* Resolución efectiva mediante caída espectral FFT 2D y verificación SSIM de ida y vuelta (reducción/ampliación).
+* Velocidad de fotogramas real (FPS únicos) detectando fotogramas duplicados.
+* Complejidad espacial (SI), movimiento temporal (TI) y salud de la fuente en 4 clases (ruido temporal, bloques DCT 8x8, capacidad falsa, bandas de color de 8 bits).
+
+Con estas mediciones, *videoquality* recomienda la resolución, FPS, recorte, purificación, CRF, tasa de bits estimada y manejo de audio óptimos, y puede transcodificar directamente (*-o*) o por lotes en el sitio de forma atómica (*-a*).
+
+== Opciones
+
+*-q, --quality* _NIVEL_::
+  Nivel de calidad objetivo: *high* (VMAF 96), *balanced* (VMAF 93.5, predeterminado) o *compact* (VMAF 89).
+
+*--min-vmaf* _PUNTUACIÓN_::
+  Sobrescribir la puntuación VMAF perceptual objetivo (por ejemplo *94.0*).
+
+*-c, --codec* _CÓDEC_::
+  Códec de vídeo objetivo: *h265* (predeterminado), *h264*, *av1* o *vp9*.
+
+*--preset* _PREAJUSTE_::
+  Sobrescribir el preajuste de velocidad del codificador (por ejemplo *medium*, *slow* o *6*).
+
+*-o, --output* _ARCHIVO_::
+  Transcodificar directamente a _ARCHIVO_ (solo un archivo de entrada).
+
+*-a, --apply*::
+  Analiza el primer archivo _MUESTRA_ una vez y reutiliza sus parámetros recomendados para recodificar todos los _ARCHIVOS_ destino en su lugar. Verifica permisos de escritura en todos los archivos y directorios padres antes de comenzar, escribe en un archivo temporal hermano y reemplaza el original de forma atómica.
+
+*-r, --recursive*::
+  Con *-a*/*--apply*, recorre directorios recursivamente seleccionando archivos con la misma extensión que _MUESTRA_.
+
+*--progress*::
+  Muestra una barra de progreso y mensajes de estado en stderr para todas las fases.
+
+*--verify*::
+  Mide la calidad VMAF (o SSIM alternativo) de la salida transcodificada frente a la fuente (con *-o* o *-a*).
+
+*--vmaf-bin* _RUTA_::
+  Ruta al binario CLI independiente Netflix *vmaf* (se detecta automáticamente si se omite).
+
+*--no-vbv*::
+  Omitir límites VBV *-maxrate* / *-bufsize* del comando recomendado.
+
+*--json*::
+  Generar un informe JSON legible por máquina.
+
+*--ffmpeg-cmd*::
+  Imprimir únicamente el comando *ffmpeg* recomendado.
+
+*--fast*::
+  Omitir la calibración CRF por pruebas VMAF y usar estimación heurística rápida.
+
+*--samples* _N_::
+  Número de ventanas de muestreo en la línea de tiempo (predeterminado: *5*).
+
+*--sample-duration* _SEG_::
+  Duración en segundos de cada ventana de muestreo (predeterminado: *2.0*).
+
+*--no-crop*::
+  Desactivar la detección de recorte de bandas negras.
+
+*--no-purify*::
+  Desactivar filtros adaptativos de purificación de fuente (*deblock*, *hqdn3d*, *gradfun*).
+
+*--force*::
+  Transcodificar incluso cuando el analizador recomienda conservar la fuente.
+
+*--dry-run*::
+  Mostrar el comando de transcodificación sin ejecutar *ffmpeg*.
+
+*-v, --verbose*::
+  Incluir diagnósticos adicionales como SSIM de ida y vuelta por resolución.
+
+*--quiet*::
+  Suprimir mensajes informativos y de progreso.
+
+*-h, --help*::
+  Mostrar resumen de uso y salir.
+
+*--version*::
+  Mostrar información de versión y licencia y salir.
+
+== Estado de salida
+
+*0*::
+  Éxito.
+
+*1*::
+  Ocurrió un error al inspeccionar, analizar o transcodificar un archivo.
+
+*2*::
+  Argumentos de línea de comandos no válidos.
+
+== Autor
+
+Escrito por {project-author} <{project-email}>.
+
+== Derechos de autor
+
+Copyright (C) {project-year}.
+Licencia AGPL-3.0-or-later.
+Este es software libre: puede modificarlo y redistribuirlo bajo los términos de la GNU Affero General Public License.
+NO HAY NINGUNA GARANTÍA.
+Consulte el archivo LICENSE para el texto completo, incluidas las cláusulas suplementarias contra la explotación y hegemonía de la IA.

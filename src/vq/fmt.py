@@ -1,8 +1,7 @@
-#!/usr/bin/env python3
 # Copyright (C) 2026 Lenik <videoquality@bodz.net>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Shared helpers (i18n and formatting) for videoquality."""
+"""Shared i18n initialization and human-readable formatting helpers."""
 
 from __future__ import annotations
 

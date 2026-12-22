@@ -2,76 +2,260 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "Language: zh_TW\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
-"用法：videoquality [選項]... [檔案]...\n"
-"將檔案內容串接後輸出到標準輸出。若未提供檔案，或檔案為 -，\n"
-"則從標準輸入讀取。\n"
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "版權所有 (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "重複使用以顯示更多詳細日誌\n"
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "授權條款 AGPL-3.0-or-later：<https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr "顯示較少的日誌訊息\n"
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr "顯示此說明並結束\n"
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr "輸出版本資訊並結束\n"
-
-#: src/videoquality.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "回報問題到：<%s>\n"
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "版權所有 (C) %d %s\n"
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr "授權 AGPL-3.0-or-later：<https://www.gnu.org/licenses/agpl-3.0.html>\n"
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "這是自由軟體：你可以自由修改並再散布。\n"
+msgstr "本軟體為自由軟體：您可以自由修改並重新散佈。\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
 msgstr "本專案反對 AI 剝削與 AI 霸權。\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr "本專案反對無腦 MIT 式授權與政治愚蠢 BSD 式授權。\n"
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "本專案拒絕盲目的 MIT 式授權與政治上幼稚的 BSD 式授權。\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "在法律允許範圍內，不提供任何保證。\n"
+msgstr "在法律允許的範圍內，本軟體不提供任何擔保。\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "分析影片真實畫質（有效解析度、真實影格率、黑邊、SI/TI 複雜度、VMAF 凸包），並推薦或套用不浪費位元率的最佳編碼參數。"
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "錯誤回報至：<{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "要分析的輸入影片檔案"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "目標畫質檔位：high (VMAF 96)、balanced (93.5)、compact (89)（預設：balanced）"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "覆寫目標感知畫質分數（例如 94.0）"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "目標視訊編碼格式：h265、h264、av1、vp9（預設：h265）"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "覆寫編碼速度預設（例如 medium、slow、6）"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "直接轉碼輸出到 FILE（僅限單一輸入檔案）"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "分析首個 SAMPLE 檔案，並將參數原地原子重新編碼至所有 FILES..."
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "與 -a/--apply 聯用，遞迴遍歷目錄並比對 SAMPLE 的副檔名"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "在 stderr 顯示全流程進度條與狀態訊息"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "測量轉碼輸出相對於來源影片的整片 VMAF/SSIM（與 -o 或 -a 聯用）"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "獨立 Netflix vmaf 命令列程式路徑（省略時自動偵測）"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "在推薦的 ffmpeg 命令中省略 -maxrate/-bufsize VBV 位元率上限"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "輸出機器可讀的 JSON 報告"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "僅輸出推薦的 ffmpeg 命令"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "跳過 VMAF 凸包試編碼標定（使用快速啟發式估算）"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "時間軸上的取樣視窗數量（預設：5）"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "每個取樣視窗的秒數（預設：2.0）"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "停用黑邊裁剪偵測"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "停用自適應缺陷淨化濾鏡（deblock/hqdn3d/gradfun）"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "即使來源檔案已為最佳，仍強制轉碼"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "僅顯示轉碼命令而不執行 ffmpeg"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "重複使用以輸出更詳細日誌"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "抑制進度與提示訊息"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "輸出版本資訊並離開"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "正在檢查 {n} 個目標檔案的可寫權限..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: 錯誤：前置可寫權限檢查失敗（於開始作業前中止）：\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "正在分析樣本影片：{path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "正在將樣本參數套用至 {n} 個目標檔案...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "正在向 {n} 個檔案套用編碼參數..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] 略過  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] 完成  {path}（{orig} -> {new}，節省 {sav:+.1f}%{ver}）\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "完成：已編碼 {done} 個，略過 {skip} 個，總計 {orig} -> {new}（節省 {sav:+.1f}%）"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: 錯誤：至少需要一個輸入 FILE\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: 錯誤：--apply 與 --output 不能同時使用\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: 錯誤：--recursive 必須與 -a/--apply 聯用\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: 錯誤：--output 僅支援單一輸入 FILE\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "正在探測 {path}..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "來源影片: {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "音訊:     {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "無"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "實測:     有效 {ew}x{eh} (FFT ~{fw}x{fh}) | 真實 FPS {efps:.2f} ({dup:.0f}% 重複) | 裁剪: {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "內容:     {ctype} | SI {si:.1f} | TI {ti:.1f} | 雜訊 {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "健康度:   {q:.0f}/100 | 區塊效應 {blk:.0f} | 振鈴 {rng:.0f} | 閃爍/雪花 {tmp:.0f} | 色帶 {bnd:.0f} | 淨化: {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "SSIM 分數: {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "保持（{fps:.2f} fps）"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr "（啟發式）"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "建議:     {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "預估:     {br}{vbv}（~{size}，相對於來源 {sav:+.1f}%）| 音訊: {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "編碼:     已略過（{path}）"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "已編碼:   {path}（{size}，節省 {sav:.1f}%{ver}）"

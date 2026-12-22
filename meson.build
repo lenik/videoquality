@@ -54,26 +54,20 @@ videoquality_exe = custom_target(
     install_dir: bindir,
 )
 
-commons_mod = custom_target(
-    'commons',
-    input: 'src/commons.py',
-    output: 'commons.py',
-    command: ['cp', '@INPUT@', '@OUTPUT@'],
-    build_by_default: true,
-    install: true,
-    install_dir: pkgdatadir,
-)
-
 vq_sources = [
     'src/vq/__init__.py',
+    'src/vq/fmt.py',
     'src/vq/probe.py',
     'src/vq/health.py',
+    'src/vq/spatial.py',
     'src/vq/analyze.py',
     'src/vq/metrics.py',
     'src/vq/progress.py',
+    'src/vq/hull.py',
     'src/vq/recommend.py',
     'src/vq/encode.py',
     'src/vq/batch.py',
+    'src/vq/report.py',
 ]
 
 vq_build_pkg = custom_target(
@@ -110,29 +104,34 @@ install_data(
     install_dir: pkgdocdir,
 )
 
+man_asciidoctor_cmd = [
+    asciidoctor,
+    '-b', 'manpage',
+    '-a', 'project-version=' + meson.project_version(),
+    '-a', 'project-year=@0@'.format(project_year),
+    '-a', 'project-author=' + project_author,
+    '-a', 'project-email=' + project_email,
+    '-o', '@OUTPUT@',
+    '@INPUT@',
+]
+
 custom_target(
     'videoquality-man',
     input: 'man/videoquality.adoc',
     output: 'videoquality.1',
-    command: [
-        asciidoctor,
-        '-b', 'manpage',
-        '-a', 'project-version=' + meson.project_version(),
-        '-a', 'project-year=@0@'.format(project_year),
-        '-a', 'project-author=' + project_author,
-        '-a', 'project-email=' + project_email,
-        '-o', '@OUTPUT@',
-        '@INPUT@',
-    ],
+    command: man_asciidoctor_cmd,
     build_by_default: true,
     install: true,
     install_dir: mandir / 'man1',
 )
 
+subdir('man')
+
 test(
     'python-unit',
     py,
     args: ['-m', 'unittest', 'discover', '-s', (meson.project_source_root() / 'tests'), '-p', 'test_*.py'],
+    timeout: 120,
     env: [
         'PYTHONPATH=' + (meson.project_source_root() / 'src'),
         'VIDEOQUALITY_LOCALEDIR=' + (meson.project_build_root() / 'po'),

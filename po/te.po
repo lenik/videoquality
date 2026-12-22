@@ -7,77 +7,264 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality 3b1f339-dirty\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "PO-Revision-Date: 2026-04-24 22:31+0800\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: te\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "కాపీరైట్ (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr ""
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "లైసెన్స్ AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr ""
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr ""
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr ""
-
-#: src/videoquality.c:46
-#, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr ""
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr ""
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr ""
+msgstr "ఇది ఉచిత సాఫ్ట్‌వేర్: మీరు దీనిని మార్చడానికి మరియు పునఃపంపిణీ చేయడానికి స్వేచ్ఛ కలిగి ఉన్నారు.\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr ""
+msgstr "ఈ ప్రాజెక్ట్ AI దోపిడీని మరియు AI ఆధిపత్యాన్ని వ్యతిరేకిస్తుంది.\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "ఈ ప్రాజెక్ట్ ఆలోచనారహిత MIT తరహా లైసెన్సింగ్ మరియు రాజకీయంగా అమాయక BSD తరహా లైసెన్సింగ్‌ను తిరస్కరిస్తుంది.\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr ""
+msgstr "చట్టం అనుమతించిన మేరకు ఎటువంటి వారంటీ లేదు.\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "వీడియో అసలు నాణ్యతను (ప్రభావవంతమైన రిజల్యూషన్, నిజమైన FPS, నల్ల పట్టీలు, SI/TI సంక్లిష్టత, VMAF కాన్వెక్స్ హల్) విశ్లేషించి వృథా లేని ఉత్తమ ఎన్‌కోడింగ్ పారామితులను సిఫార్సు చేస్తుంది లేదా వర్తింపజేస్తుంది."
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "బగ్‌లను నివేదించండి: <{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "విశ్లేషించడానికి ఇన్‌పుట్ వీడియో ఫైల్(లు)"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "లక్ష్య నాణ్యత స్థాయి: high (VMAF 96), balanced (93.5), compact (89) (డిఫాల్ట్: balanced)"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "లక్ష్య అనుభూతి నాణ్యత స్కోరును భర్తీ చేయండి (ఉదా. 94.0)"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "లక్ష్య వీడియో కోడెక్: h265, h264, av1, vp9 (డిఫాల్ట్: h265)"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "ఎన్‌కోడర్ వేగ ప్రీసెట్‌ను భర్తీ చేయండి (ఉదా. medium, slow, 6)"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "నేరుగా FILE కు ట్రాన్స్‌కోడ్ చేయండి (ఒకే ఇన్‌పుట్ ఫైల్ మాత్రమే)"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "మొదటి SAMPLE ఫైల్‌ను విశ్లేషించి FILES... ను అదే స్థానంలో అటామిక్‌గా రీ-ఎన్‌కోడ్ చేయండి"
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "-a/--apply తో SAMPLE పొడిగింపుకు సరిపోయే డైరెక్టరీలను పునరావృతంగా శోధించండి"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "అన్ని దశల కోసం stderr పై ప్రోగ్రెస్ బార్ మరియు స్థితి సందేశాలను చూపించు"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "మూలంతో పోల్చి ట్రాన్స్‌కోడ్ చేసిన అవుట్‌పుట్ యొక్క పూర్తి వీడియో VMAF/SSIM కొలవండి (-o లేదా -a తో)"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "స్వతంత్ర Netflix vmaf CLI బైనరీ మార్గం (వదిలివేస్తే స్వయంగా గుర్తించబడుతుంది)"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "సిఫార్సు చేసిన ffmpeg కమాండ్ నుండి -maxrate/-bufsize VBV పరిమితులను తొలగించండి"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "యంత్రం చదవగల JSON నివేదికను అవుట్‌పుట్ చేయండి"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "సిఫార్సు చేసిన ffmpeg కమాండ్‌ను మాత్రమే ముద్రించండి"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "VMAF పరీక్ష కాలిబ్రేషన్‌ను దాటవేయండి (వేగవంతమైన అంచనా ఉపయోగించండి)"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "టైమ్‌లైన్‌లో నమూనా విండోల సంఖ్య (డిఫాల్ట్: 5)"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "ప్రతి నమూనా విండో వ్యవధి సెకన్లలో (డిఫాల్ట్: 2.0)"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "నల్ల పట్టీ క్రాప్ గుర్తింపును నిలిపివేయండి"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "అడాప్టివ్ లోప శుద్ధి ఫిల్టర్లను (deblock/hqdn3d/gradfun) నిలిపివేయండి"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "మూలం ఇప్పటికే ఉత్తమంగా ఉన్నా ట్రాన్స్‌కోడ్ చేయండి"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "ffmpeg అమలు చేయకుండా ట్రాన్స్‌కోడ్ కమాండ్ చూపించు"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "మరింత వివరమైన లాగింగ్ కోసం పునరావృతం చేయండి"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "ప్రోగ్రెస్ మరియు సమాచార సందేశాలను దాచండి"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "వెర్షన్ సమాచారాన్ని చూపించి నిష్క్రమించండి"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "{n} లక్ష్య ఫైళ్ల వ్రాత అనుమతిని తనిఖీ చేస్తోంది..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: లోపం: ముందస్తు వ్రాత అనుమతి తనిఖీ విఫలమైంది (పనికి ముందే రద్దు):\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "నమూనా వీడియోను విశ్లేషిస్తోంది: {path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "{n} లక్ష్య ఫైళ్లకు నమూనా పారామితులను వర్తింపజేస్తోంది...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "{n} ఫైళ్లకు పారామితులను వర్తింపజేస్తోంది..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] దాటవేయి  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] పూర్తయింది  {path} ({orig} -> {new}, {sav:+.1f}% ఆదా{ver})\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "పూర్తయింది: {done} ఎన్‌కోడ్ చేయబడ్డాయి, {skip} దాటవేయబడ్డాయి, మొత్తం {orig} -> {new} ({sav:+.1f}% ఆదా)"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: లోపం: కనీసం ఒక ఇన్‌పుట్ FILE అవసరం\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: లోపం: --apply మరియు --output కలిపి ఉపయోగించలేరు\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: లోపం: --recursive కు -a/--apply అవసరం\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: లోపం: --output ఒకే ఇన్‌పుట్ FILE తో మాత్రమే ఉపయోగించవచ్చు\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "{path} పరిశీలిస్తోంది..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "మూలం:     {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "ఆడియో:    {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "ఏదీ లేదు"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "కొలిచినది: ప్రభావవంతమైన {ew}x{eh} (FFT ~{fw}x{fh}) | నిజమైన FPS {efps:.2f} ({dup:.0f}% నకిలీ) | క్రాప్: {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "విషయం:    {ctype} | SI {si:.1f} | TI {ti:.1f} | నాయిస్ {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "ఆరోగ్యం:  {q:.0f}/100 | బ్లాక్ {blk:.0f} | రింగింగ్ {rng:.0f} | ఫ్లికర్ {tmp:.0f} | బ్యాండింగ్ {bnd:.0f} | శుద్ధి: {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "SSIM విలువలు: {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "ఉంచండి ({fps:.2f} fps)"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr " (అంచనా)"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "చర్య:     {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "అంచనా:    {br}{vbv} (~{size}, మూలంతో {sav:+.1f}%) | ఆడియో: {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "ఎన్‌కోడ్:  దాటవేయబడింది ({path})"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "ఎన్‌కోడ్ చేయబడింది: {path} ({size}, {sav:.1f}% ఆదా{ver})"

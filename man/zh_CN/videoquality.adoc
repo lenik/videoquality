@@ -1,0 +1,126 @@
+= videoquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: 用户命令
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== 名称
+
+videoquality - 分析视频真实画质并推荐不浪费码率的编码参数
+
+== 概要
+
+*videoquality* [_选项_]... _文件_...
+
+*videoquality* *-a*|*--apply* [*-r*|*--recursive*] [_选项_]... _样本文件_ [_目标文件_...]
+
+== 描述
+
+*videoquality* 使用 *ffprobe*(1)、*ffmpeg*(1) 与 NumPy 检测一个或多个视频文件的真实画面内容特征，而不是轻信容器元数据：
+
+* 黑边裁剪检测（多时间窗口 *cropdetect* 共识）。
+* 有效分辨率检测（结合 2D FFT 频谱衰减与降采样/升采样往返 SSIM 校验）。
+* 真实帧率检测（识别重复帧节拍，区分伪高帧率与真实高帧率）。
+* 空间复杂度（SI）、时间运动（TI）与 4 类源视频健康度评估（时域噪点闪烁、8x8 DCT 马赛克与振铃、虚假规格、8-bit 色带）。
+
+基于上述测量结果，*videoquality* 推荐最优的分辨率、帧率、裁剪、源净化滤镜、CRF、预估码率与音频处理方案，并支持直接转码（*-o*）或按样本参数批量原子覆盖转码（*-a*）。
+
+== 选项
+
+*-q, --quality* _档位_::
+  目标画质档位：*high*（VMAF 96）、*balanced*（VMAF 93.5，默认）或 *compact*（VMAF 89）。
+
+*--min-vmaf* _分数_::
+  手动覆盖目标感知画质 VMAF 分数（例如 *94.0*）。
+
+*-c, --codec* _编码器_::
+  目标视频编码格式：*h265*（默认）、*h264*、*av1* 或 *vp9*。
+
+*--preset* _预设_::
+  覆盖编码速度预设（例如 *medium*、*slow* 或 *6*）。
+
+*-o, --output* _文件_::
+  直接转码输出到 _文件_（仅限单个输入文件）。
+
+*-a, --apply*::
+  仅分析首个 _样本文件_，并将其推荐编码参数复用于所有 _目标文件_ 进行原地重编码。在重活开始前先预检所有目标文件及其父目录的可写权限；逐个写入同目录临时文件后通过原子替换覆盖原文件。
+
+*-r, --recursive*::
+  与 *-a*/*--apply* 联用时，递归遍历目录参数并匹配与 _样本文件_ 同扩展名的文件。
+
+*--progress*::
+  在 stderr 显示全流程进度条与状态消息（分析、标定、单文件及批量转码）。
+
+*--verify*::
+  转码完成后测量输出文件相对源视频的 VMAF（或 SSIM 备选）得分（与 *-o* 或 *-a* 联用）。
+
+*--vmaf-bin* _路径_::
+  指定独立的 Netflix *vmaf* 命令行程序路径（省略时自动探测）。
+
+*--no-vbv*::
+  在推荐的 ffmpeg 命令中省略 *-maxrate* / *-bufsize* VBV 码率上限。
+
+*--json*::
+  输出机器可读的 JSON 报告。
+
+*--ffmpeg-cmd*::
+  仅打印推荐的 *ffmpeg* 命令行。
+
+*--fast*::
+  跳过 VMAF 凸包试编码标定，使用快速启发式估算。
+
+*--samples* _N_::
+  时间轴采样窗口数量（默认：*5*）。
+
+*--sample-duration* _秒_::
+  每个采样窗口的时长（秒，默认：*2.0*）。
+
+*--no-crop*::
+  禁用黑边裁剪检测。
+
+*--no-purify*::
+  禁用自适应源缺陷净化滤镜（*deblock*、*hqdn3d*、*gradfun*）及参考帧净化。
+
+*--force*::
+  即使分析器建议保留源文件，仍强制转码。
+
+*--dry-run*::
+  仅展示转码命令而不实际执行 *ffmpeg*。
+
+*-v, --verbose*::
+  输出额外诊断信息（如各分辨率往返 SSIM 得分）。
+
+*--quiet*::
+  抑制进度与提示信息。
+
+*-h, --help*::
+  显示用法摘要并退出。
+
+*--version*::
+  显示版本与许可证信息并退出。
+
+== 退出状态
+
+*0*::
+  成功。
+
+*1*::
+  探测、分析或转码过程中发生错误。
+
+*2*::
+  命令行参数无效。
+
+== 作者
+
+由 {project-author} <{project-email}> 编写。
+
+== 版权
+
+版权所有 (C) {project-year}。
+采用 AGPL-3.0-or-later 许可证发布。
+本软件为自由软件：您可以根据 GNU Affero 通用公共许可证的条款自由修改和重新分发。
+本软件不提供任何担保。
+完整许可证及反对 AI 剥削与 AI 霸权的补充声明请参阅 LICENSE 文件。

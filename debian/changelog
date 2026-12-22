@@ -9,17 +9,18 @@ videoquality (0.1.0) unstable; urgency=medium
     keep-vs-reencode & anti-bloat guards, JSON/ffmpeg-cmd output, and optional
     built-in transcoding (-o/--output with --verify).
   * Add 4-class reference-free source health analysis (temporal instability,
-    8x8 DCT blockiness & ringing, fake capacity, 8-bit color banding), adaptive
-    Reference Purification (deblock/hqdn3d/gradfun), automatic 10-bit promotion
-    for banded/noisy sources, health-calibrated VMAF-NEG targets, and --no-purify.
+    8x8 DCT blockiness & ringing, fake capacity, 8-bit color banding),
+    adaptive Reference Purification (deblock/hqdn3d/gradfun), automatic 10-bit
+    promotion for banded/noisy sources, health-calibrated VMAF-NEG targets,
+    and --no-purify.
   * Add batch in-place apply mode (-a/--apply, -r/--recursive) reusing sample
     analysis across matching files with pre-flight writability validation and
     atomic sibling temp-file replacement, plus universal --progress bars and
     reproducible VMAF benchmark scripts under benchmark/.
-  * Update Meson build, Debian dependencies (ffmpeg, python3-numpy), manpage,
-    bash completion, and unit/integration tests.
+  * Update Meson build, Debian/RPM/Arch packaging, localized L1 manpages,
+    22-locale gettext catalogs, bash completion, and unit/integration tests.
 
- -- Lenik <pub.lenik@bodz.net>  Tue, 22 Dec 2026 16:20:00 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 22 Dec 2026 18:05:00 +0800
 
 videoquality (0.0.1) unstable; urgency=medium
 

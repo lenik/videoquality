@@ -3,15 +3,17 @@
 # srcversion is the unsanitized Meson/git version and names the tarball.
 %{!?version:%global version 0.0.0}
 %{!?srcversion:%global srcversion %{version}}
+%global debug_package %{nil}
 
 Name:           videoquality
 Version:        %{version}
 Release:        1%{?dist}
-Summary:        Meson-based CLI project template with example app
+BuildArch:      noarch
+Summary:        Analyze actual video quality and recommend optimal encoding settings
 
 License:        AGPL-3.0-or-later
 URL:            https://github.com/lenik/videoquality
-Packager:       Lenik <videoquality@bodz.net>
+Packager:       Lenik (谢继雷) <videoquality@bodz.net>
 Source0:        %{name}-%{srcversion}.tar.xz
 
 BuildRequires:  meson
@@ -21,11 +23,15 @@ BuildRequires:  gettext
 BuildRequires:  asciidoctor
 
 Requires:       python3
+Requires:       python3-numpy
+Requires:       ffmpeg
 
 %description
-videoquality is a template repository for small Python command-line utilities.
-It currently ships the videoquality example application and Debian packaging
-metadata, and includes Python unittest integration.
+videoquality inspects video files using ffprobe, ffmpeg, and NumPy to measure
+effective resolution (2D FFT spectral roll-off and round-trip SSIM), true
+unique frame rate (duplicate-frame cadence), black-bar crop area, 4-class
+source health, and spatial/temporal complexity. It recommends non-wasteful
+encoding parameters and can optionally transcode videos directly or in batch.
 
 %prep
 %setup -q -n %{name}-%{srcversion}
@@ -46,13 +52,16 @@ meson install -C build --destdir=%{buildroot}
 
 %files
 %{_bindir}/videoquality
-%{_bindir}/common_lib.py
+%{_datadir}/videoquality/
 %{_datadir}/bash-completion/completions/videoquality
 %{_mandir}/man1/videoquality.1*
+%{_mandir}/*/man1/videoquality.1*
 %{_datadir}/doc/%{name}/
 %{_datadir}/locale/*/LC_MESSAGES/videoquality.mo
 
 %changelog
+* Tue Dec 22 2026 Lenik <videoquality@bodz.net>
+- Update dependencies (ffmpeg, python3-numpy), BuildArch: noarch, and Meson %files.
 * Thu Aug 20 2026 Lenik <videoquality@bodz.net>
 - Align spec with debian/control (Meson, AGPL-3.0-or-later).
 - Version comes from `zfr version`, the same method meson.build uses.

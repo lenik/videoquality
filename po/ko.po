@@ -2,79 +2,260 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "Language: ko\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
-"사용법: videoquality [OPTION]... [FILE]...\n"
-"FILE 내용을 이어서 표준 출력으로 보냅니다. FILE이 없거나 FILE이 - 이면,\n"
-"표준 입력을 읽습니다.\n"
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "저작권 (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "더 자세한 로그를 보려면 반복 지정\n"
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "라이선스 AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr "로그 메시지를 더 적게 표시\n"
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr "도움말을 표시하고 종료\n"
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr "버전 정보를 표시하고 종료\n"
-
-#: src/videoquality.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "버그 제보: <%s>\n"
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "저작권 (C) %d %s\n"
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-"라이선스 AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "이것은 자유 소프트웨어이며 자유롭게 수정 및 재배포할 수 있습니다.\n"
+msgstr "이 소프트웨어는 자유 소프트웨어이며 자유롭게 수정하고 재배포할 수 있습니다.\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
 msgstr "이 프로젝트는 AI 착취와 AI 패권에 반대합니다.\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
-"이 프로젝트는 무비판적 MIT식 라이선스와 정치적으로 어리석은 BSD식 라이선스를 "
-"거부합니다.\n"
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "이 프로젝트는 무분별한 MIT 스타일 라이선스와 정치적으로 순진한 BSD 스타일 라이선스를 거부합니다.\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "법이 허용하는 한 어떠한 보증도 없습니다.\n"
+msgstr "법률이 허용하는 범위 내에서 어떠한 보증도 제공되지 않습니다.\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "동영상의 실제 화질(유효 해상도, 실제 FPS, 검은 띠, SI/TI 복잡도, VMAF 볼록 껍질)을 분석하고 낭비 없는 최적 인코딩 설정을 권장하거나 적용합니다."
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "버그 신고: <{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "분석할 입력 동영상 파일"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "목표 화질 등급: high (VMAF 96), balanced (93.5), compact (89) (기본값: balanced)"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "목표 지각 화질 점수 재정의 (예: 94.0)"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "대상 비디오 코덱: h265, h264, av1, vp9 (기본값: h265)"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "인코더 속도 프리셋 재정의 (예: medium, slow, 6)"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "FILE로 직접 트랜스코딩 (단일 입력 파일 전용)"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "첫 번째 SAMPLE 파일을 분석하여 FILES... 를 제자리에서 원자적으로 재인코딩"
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "-a/--apply 와 함께 사용하여 SAMPLE과 같은 확장자의 파일을 재귀 탐색"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "모든 단계의 진행 막대와 상태 메시지를 stderr에 표시"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "트랜스코딩 출력을 원본과 비교하여 전체 VMAF/SSIM 측정 (-o 또는 -a 와 함께 사용)"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "독립 실행형 Netflix vmaf CLI 바이너리 경로 (생략 시 자동 감지)"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "권장 ffmpeg 명령에서 -maxrate/-bufsize VBV 대역폭 제한 생략"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "기계가 읽을 수 있는 JSON 보고서 출력"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "권장 ffmpeg 명령만 출력"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "VMAF 볼록 껍질 시험 보정 건너뛰기 (빠른 휴리스틱 추정 사용)"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "타임라인의 샘플 구간 개수 (기본값: 5)"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "각 샘플 구간의 길이(초, 기본값: 2.0)"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "검은 띠 크롭 감지 비활성화"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "적응형 결함 정화 필터(deblock/hqdn3d/gradfun) 비활성화"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "원본이 이미 최적이어도 강제로 트랜스코딩"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "ffmpeg를 실행하지 않고 트랜스코딩 명령만 표시"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "반복 지정하여 더 자세한 로그 출력"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "진행률 및 안내 메시지 숨김"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "버전 정보 출력 후 종료"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "대상 파일 {n}개의 쓰기 권한 확인 중..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: 오류: 사전 쓰기 권한 검사 실패 (작업 전 중단):\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "샘플 동영상 분석 중: {path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "샘플 파라미터를 대상 파일 {n}개에 적용 중...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "{n}개 파일에 파라미터 적용 중..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] 건너뜀  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] 완료  {path} ({orig} -> {new}, {sav:+.1f}% 절감{ver})\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "완료: {done}개 인코딩, {skip}개 건너뜀, 총 {orig} -> {new} ({sav:+.1f}% 절감)"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: 오류: 최소 하나의 입력 FILE이 필요합니다\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: 오류: --apply 와 --output 은 함께 사용할 수 없습니다\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: 오류: --recursive 는 -a/--apply 와 함께 사용해야 합니다\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: 오류: --output 은 단일 입력 FILE에만 사용할 수 있습니다\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "{path} 탐색 중..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "원본:     {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "오디오:   {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "없음"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "측정:     유효 {ew}x{eh} (FFT ~{fw}x{fh}) | 실제 FPS {efps:.2f} (중복 {dup:.0f}%) | 크롭: {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "콘텐츠:   {ctype} | SI {si:.1f} | TI {ti:.1f} | 노이즈 {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "건강도:   {q:.0f}/100 | 블록 {blk:.0f} | 링잉 {rng:.0f} | 깜빡임/노이즈 {tmp:.0f} | 밴딩 {bnd:.0f} | 정화: {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "SSIM 점수: {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "유지 ({fps:.2f} fps)"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr " (휴리스틱)"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "권장:     {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "예상:     {br}{vbv} (~{size}, 원본 대비 {sav:+.1f}%) | 오디오: {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "인코딩:   건너뜀 ({path})"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "인코딩됨: {path} ({size}, {sav:.1f}% 절감{ver})"

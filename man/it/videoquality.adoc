@@ -1,0 +1,126 @@
+= videoquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Comandi utente
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nome
+
+videoquality - analizza la qualità reale dei video e consiglia parametri di codifica senza sprechi
+
+== Sinossi
+
+*videoquality* [_OPZIONE_]... _FILE_...
+
+*videoquality* *-a*|*--apply* [*-r*|*--recursive*] [_OPZIONE_]... _CAMPIONE_ [_FILE_...]
+
+== Descrizione
+
+*videoquality* esamina uno o più file video usando *ffprobe*(1), *ffmpeg*(1) e NumPy per misurare le reali caratteristiche visive del contenuto invece di fidarsi dei metadati del contenitore:
+
+* Rilevamento delle bande nere (*cropdetect* per consenso tra le finestre di campionamento).
+* Risoluzione effettiva tramite roll-off spettrale FFT 2D e verifica SSIM andata e ritorno (riduzione/ingrandimento).
+* Frequenza di fotogrammi reale (FPS unici) mediante rilevamento dei fotogrammi duplicati.
+* Complessità spaziale (SI), movimento temporale (TI) e stato della sorgente in 4 classi (rumore temporale, blocchi DCT 8x8, falsa capacità, banding 8 bit).
+
+In base a queste misure, *videoquality* consiglia risoluzione, FPS, ritaglio, purificazione, CRF, bitrate stimato e gestione audio ottimali, e può transcodificare direttamente (*-o*) o in batch sul posto in modo atomico (*-a*).
+
+== Opzioni
+
+*-q, --quality* _LIVELLO_::
+  Livello di qualità obiettivo: *high* (VMAF 96), *balanced* (VMAF 93.5, predefinito) o *compact* (VMAF 89).
+
+*--min-vmaf* _PUNTEGGIO_::
+  Sovrascrive il punteggio VMAF percettivo obiettivo (ad esempio *94.0*).
+
+*-c, --codec* _CODEC_::
+  Codec video obiettivo: *h265* (predefinito), *h264*, *av1* o *vp9*.
+
+*--preset* _PRESET_::
+  Sovrascrive il preset di velocità del codificatore (ad esempio *medium*, *slow* o *6*).
+
+*-o, --output* _FILE_::
+  Transcodifica direttamente in _FILE_ (un solo file di ingresso).
+
+*-a, --apply*::
+  Analizza una sola volta il primo file _CAMPIONE_ e riutilizza i parametri consigliati per ricodificare sul posto tutti i _FILE_ di destinazione. Verifica la scrivibilità di tutti i file e delle relative cartelle prima di iniziare, scrive su un file temporaneo adiacente e sostituisce l'originale in modo atomico.
+
+*-r, --recursive*::
+  Con *-a*/*--apply*, esplora ricorsivamente le directory selezionando i file con la stessa estensione di _CAMPIONE_.
+
+*--progress*::
+  Mostra una barra di avanzamento e messaggi di stato su stderr per tutte le fasi.
+
+*--verify*::
+  Misura il punteggio VMAF (o SSIM di riserva) del video transcodificato rispetto alla sorgente (con *-o* o *-a*).
+
+*--vmaf-bin* _PERCORSO_::
+  Percorso del binario CLI autonomo Netflix *vmaf* (rilevato automaticamente se omesso).
+
+*--no-vbv*::
+  Omette i limiti VBV *-maxrate* / *-bufsize* dal comando consigliato.
+
+*--json*::
+  Produce un report JSON leggibile da programma.
+
+*--ffmpeg-cmd*::
+  Stampa solo il comando *ffmpeg* consigliato.
+
+*--fast*::
+  Salta la calibrazione CRF con prove VMAF e usa la stima euristica rapida.
+
+*--samples* _N_::
+  Numero di finestre di campionamento lungo la durata (predefinito: *5*).
+
+*--sample-duration* _SEC_::
+  Durata in secondi di ciascuna finestra di campionamento (predefinito: *2.0*).
+
+*--no-crop*::
+  Disattiva il rilevamento del ritaglio delle bande nere.
+
+*--no-purify*::
+  Disattiva i filtri adattivi di purificazione della sorgente (*deblock*, *hqdn3d*, *gradfun*).
+
+*--force*::
+  Transcodifica anche quando l'analizzatore consiglia di mantenere la sorgente.
+
+*--dry-run*::
+  Mostra il comando di transcodifica senza eseguire *ffmpeg*.
+
+*-v, --verbose*::
+  Include diagnostica aggiuntiva come i punteggi SSIM per risoluzione.
+
+*--quiet*::
+  Sopprime i messaggi di avanzamento e informativi.
+
+*-h, --help*::
+  Stampa il riepilogo dell'uso ed esce.
+
+*--version*::
+  Stampa le informazioni di versione e licenza ed esce.
+
+== Stato di uscita
+
+*0*::
+  Successo.
+
+*1*::
+  Errore durante l'analisi, la verifica o la transcodifica di un file.
+
+*2*::
+  Argomenti della riga di comando non validi.
+
+== Autore
+
+Scritto da {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year}.
+Licenza AGPL-3.0-or-later.
+Questo è software libero: puoi modificarlo e ridistribuirlo secondo i termini della GNU Affero General Public License.
+È distribuito SENZA ALCUNA GARANZIA.
+Consulta il file LICENSE per il testo completo, incluse le clausole supplementari contro lo sfruttamento e l'egemonia dell'IA.

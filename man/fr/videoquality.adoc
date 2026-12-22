@@ -1,0 +1,126 @@
+= videoquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Commandes utilisateur
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nom
+
+videoquality - analyser la qualité réelle d'une vidéo et recommander des paramètres d'encodage sans gaspillage
+
+== Synopsis
+
+*videoquality* [_OPTION_]... _FICHIER_...
+
+*videoquality* *-a*|*--apply* [*-r*|*--recursive*] [_OPTION_]... _ÉCHANTILLON_ [_FICHIERS_...]
+
+== Description
+
+*videoquality* inspecte un ou plusieurs fichiers vidéo à l'aide de *ffprobe*(1), *ffmpeg*(1) et NumPy afin de déterminer les véritables caractéristiques visuelles du contenu plutôt que de se fier aux métadonnées du conteneur :
+
+* Détection des bandes noires (*cropdetect* par consensus sur plusieurs fenêtres d'échantillonnage).
+* Résolution effective via la décroissance spectrale FFT 2D et la vérification SSIM aller-retour (réduction/agrandissement).
+* Cadence réelle (FPS uniques) par détection des images dupliquées.
+* Complexité spatiale (SI), mouvement temporel (TI) et santé de la source en 4 classes (bruit temporel, mosaïque DCT 8x8, fausse capacité, dégradés en escalier 8 bits).
+
+À partir de ces mesures, *videoquality* recommande la résolution, la cadence, le recadrage, la purification de source, le CRF, le débit estimé et le traitement audio optimaux, et peut transcoder directement (*-o*) ou appliquer les paramètres en lot de manière atomique (*-a*).
+
+== Options
+
+*-q, --quality* _NIVEAU_::
+  Niveau de qualité cible : *high* (VMAF 96), *balanced* (VMAF 93.5, par défaut) ou *compact* (VMAF 89).
+
+*--min-vmaf* _SCORE_::
+  Remplacer le score VMAF perceptuel cible (par exemple *94.0*).
+
+*-c, --codec* _CODEC_::
+  Codec vidéo cible : *h265* (par défaut), *h264*, *av1* ou *vp9*.
+
+*--preset* _PRÉRÉGLAGE_::
+  Remplacer le préréglage de vitesse de l'encodeur (par exemple *medium*, *slow* ou *6*).
+
+*-o, --output* _FICHIER_::
+  Transcoder directement vers _FICHIER_ (un seul fichier en entrée).
+
+*-a, --apply*::
+  Analyser le premier fichier _ÉCHANTILLON_ une seule fois puis réencoder tous les _FICHIERS_ cibles sur place. Vérifie que tous les fichiers et répertoires parents sont accessibles en écriture avant tout travail lourd, encode dans un fichier temporaire voisin et remplace l'original de manière atomique.
+
+*-r, --recursive*::
+  Avec *-a*/*--apply*, parcourir récursivement les répertoires et sélectionner les fichiers ayant la même extension que _ÉCHANTILLON_.
+
+*--progress*::
+  Afficher une barre de progression et des messages d'état sur stderr pour toutes les phases.
+
+*--verify*::
+  Mesurer le score VMAF (ou SSIM de secours) de la vidéo encodée par rapport à la source (avec *-o* ou *-a*).
+
+*--vmaf-bin* _CHEMIN_::
+  Chemin vers le binaire CLI autonome Netflix *vmaf* (détecté automatiquement par défaut).
+
+*--no-vbv*::
+  Omettre les limites de bande passante VBV *-maxrate* / *-bufsize*.
+
+*--json*::
+  Produire un rapport JSON lisible par machine.
+
+*--ffmpeg-cmd*::
+  Afficher uniquement la commande *ffmpeg* recommandée.
+
+*--fast*::
+  Ignorer l'étalonnage CRF par essais VMAF et utiliser l'estimation heuristique rapide.
+
+*--samples* _N_::
+  Nombre de fenêtres d'échantillonnage sur la durée (par défaut : *5*).
+
+*--sample-duration* _SEC_::
+  Durée en secondes de chaque fenêtre d'échantillonnage (par défaut : *2.0*).
+
+*--no-crop*::
+  Désactiver la détection de recadrage des bandes noires.
+
+*--no-purify*::
+  Désactiver les filtres adaptatifs de purification de source (*deblock*, *hqdn3d*, *gradfun*).
+
+*--force*::
+  Transcoder même lorsque l'analyseur recommande de conserver la source.
+
+*--dry-run*::
+  Afficher la commande de transcodage sans exécuter *ffmpeg*.
+
+*-v, --verbose*::
+  Inclure des diagnostics détaillés tels que les scores SSIM par résolution.
+
+*--quiet*::
+  Supprimer les messages d'état et de progression.
+
+*-h, --help*::
+  Afficher le résumé d'utilisation et quitter.
+
+*--version*::
+  Afficher les informations de version et de licence puis quitter.
+
+== Code de retour
+
+*0*::
+  Succès.
+
+*1*::
+  Erreur lors de l'analyse, de la vérification ou du transcodage d'un fichier.
+
+*2*::
+  Arguments de ligne de commande invalides.
+
+== Auteur
+
+Écrit par {project-author} <{project-email}>.
+
+== Droits d'auteur
+
+Copyright (C) {project-year}.
+Licence AGPL-3.0-or-later.
+Ce programme est un logiciel libre : vous pouvez le modifier et le redistribuer selon les termes de la GNU Affero General Public License.
+Il est fourni SANS AUCUNE GARANTIE.
+Consultez le fichier LICENSE pour le texte complet, y compris les clauses complémentaires s'opposant à l'exploitation et à l'hégémonie de l'IA.

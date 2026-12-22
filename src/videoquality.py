@@ -20,13 +20,14 @@ for _candidate in (_SCRIPT_DIR, _SHARE_DIR):
     if _candidate.is_dir() and str(_candidate) not in sys.path:
         sys.path.insert(0, str(_candidate))
 
-from commons import format_bitrate, format_bytes, format_duration, init_i18n
-from vq.analyze import AnalysisResult, analyze_video
+from vq.analyze import analyze_video
 from vq.batch import collect_apply_targets, preflight_check_writable, transcode_inplace_atomic
 from vq.encode import EncodeResult, transcode_video
-from vq.probe import MediaInfo, probe_video
+from vq.fmt import format_bytes, init_i18n
+from vq.probe import probe_video
 from vq.progress import ProgressReporter
-from vq.recommend import CODEC_SPECS, QUALITY_TIERS, Recommendation, recommend_encoding
+from vq.recommend import CODEC_SPECS, QUALITY_TIERS, recommend_encoding
+from vq.report import format_report
 
 if not hasattr(builtins, "_"):
     builtins._ = lambda s: s  # type: ignore[attr-defined]
@@ -202,146 +203,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def format_report(
-    media: MediaInfo,
-    analysis: AnalysisResult,
-    rec: Recommendation,
-    encode_res: EncodeResult | None = None,
-    verbose: int = 0,
-) -> str:
-    v = media.video
-    lines: list[str] = []
-    lines.append(f"=== {media.path} ===")
-    lines.append(
-        _("Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}").format(
-            w=v.width,
-            h=v.height,
-            fps=v.fps,
-            codec=v.codec,
-            pix=v.pix_fmt,
-            bits=v.bit_depth,
-            br=format_bitrate(media.total_bitrate),
-            size=format_bytes(media.size_bytes),
-            dur=format_duration(media.duration),
-        )
-    )
-    if media.audio:
-        a = media.audio
-        lines.append(
-            _("Audio:    {codec} {ch}ch {sr} Hz | {br}").format(
-                codec=a.codec,
-                ch=a.channels,
-                sr=a.sample_rate,
-                br=format_bitrate(a.bitrate),
-            )
-        )
-
-    crop_desc = (
-        f"{analysis.crop.ffmpeg_filter} ({analysis.active_width}x{analysis.active_height})"
-        if analysis.crop
-        else _("none")
-    )
-    lines.append(
-        _("Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}").format(
-            ew=analysis.effective_width,
-            eh=analysis.effective_height,
-            fw=analysis.fft_width,
-            fh=analysis.fft_height,
-            efps=analysis.effective_fps,
-            dup=analysis.duplicate_ratio * 100.0,
-            crop=crop_desc,
-        )
-    )
-    lines.append(
-        _("Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}").format(
-            ctype=analysis.content_type,
-            si=analysis.si,
-            ti=analysis.ti,
-            no=analysis.noise_level,
-        )
-    )
-    if analysis.health is not None:
-        h = analysis.health
-        purify_desc = h.purify_vf if h.purify_vf else _("none")
-        lines.append(
-            _(
-                "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | "
-                "flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
-            ).format(
-                q=h.health_score,
-                blk=h.blockiness,
-                rng=h.ringing,
-                tmp=h.temporal_instability,
-                bnd=h.banding_score,
-                pf=purify_desc,
-            )
-        )
-
-    if verbose > 0 and analysis.roundtrip_ssim:
-        ssim_str = ", ".join(
-            f"{h}p={score:.4f}(p10={analysis.roundtrip_p10_ssim.get(h, score):.4f})"
-            for h, score in sorted(analysis.roundtrip_ssim.items(), reverse=True)
-        )
-        lines.append(_("SSIM:     {scores}").format(scores=ssim_str))
-
-    fps_str = f"{rec.fps:.2f} fps" if rec.fps is not None else _("keep ({fps:.2f} fps)").format(fps=v.fps)
-    if rec.trial_calibrated and rec.trial_score is not None:
-        m_label = "VMAF-NEG" if rec.trial_metric == "vmaf_neg" else "SSIM-est"
-        cal_note = f" (trial {m_label} {rec.trial_score:.2f} / target {rec.target_vmaf:.1f})"
-    else:
-        cal_note = _(" (heuristic)")
-
-    lines.append(
-        _("Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}").format(
-            action=rec.action.upper(),
-            tier=rec.quality_tier,
-            w=rec.width,
-            h=rec.height,
-            fps=fps_str,
-            enc=rec.encoder,
-            pix=rec.pix_fmt,
-            preset=rec.preset,
-            crf=rec.crf,
-            cal=cal_note,
-        )
-    )
-    vbv_note = (
-        f" (maxrate {format_bitrate(rec.maxrate)})"
-        if rec.maxrate
-        else ""
-    )
-    lines.append(
-        _("Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}").format(
-            br=format_bitrate(rec.estimated_total_bitrate),
-            vbv=vbv_note,
-            size=format_bytes(rec.estimated_size_bytes),
-            sav=-rec.savings_percent,
-            audio=rec.audio_action if rec.audio_action in ("copy", "none") else f"{rec.audio_action} {rec.audio_bitrate // 1000}k",
-        )
-    )
-    for reason in rec.reasons:
-        lines.append(f"  - {reason}")
-    lines.append(f"Command:  {rec.ffmpeg_cmd}")
-
-    if encode_res is not None:
-        if encode_res.skipped:
-            lines.append(_("Encode:   skipped ({path})").format(path=encode_res.output_path))
-        else:
-            ver_note = ""
-            if encode_res.verified_score is not None:
-                m_lbl = "VMAF-NEG" if encode_res.verified_metric == "vmaf_neg" else "SSIM-est"
-                ver_note = f", verified {m_lbl} {encode_res.verified_score:.2f}"
-            lines.append(
-                _("Encoded:  {path} ({size}, {sav:.1f}% saved{ver})").format(
-                    path=encode_res.output_path,
-                    size=format_bytes(encode_res.output_bytes),
-                    sav=encode_res.savings_percent,
-                    ver=ver_note,
-                )
-            )
-    return "\n".join(lines) + "\n"
-
-
 def _run_apply_mode(
     argv: list[str],
     args: argparse.Namespace,
@@ -450,6 +311,7 @@ def _run_apply_mode(
                         m_lbl = "VMAF-NEG" if res.verified_metric == "vmaf_neg" else "SSIM-est"
                         ver_note = f", {m_lbl} {res.verified_score:.2f}"
                     sys.stdout.write(
+                        # xgettext: no-python-format
                         _("  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n").format(
                             i=idx,
                             n=len(targets),
@@ -466,6 +328,7 @@ def _run_apply_mode(
 
     overall_savings = ((total_in - total_out) / float(total_in) * 100.0) if total_in > 0 else 0.0
     progress.status(
+        # xgettext: no-python-format
         _("Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)").format(
             done=encoded_count,
             skip=skipped_count,

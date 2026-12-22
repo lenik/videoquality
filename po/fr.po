@@ -2,81 +2,260 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
-"Utilisation : videoquality [OPTION]... [FILE]...\n"
-"Concatene les FILE(s) vers la sortie standard. Sans FILE, ou si FILE vaut "
-"-,\n"
-"lit l'entree standard.\n"
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "Droits d'auteur (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "repeter pour obtenir des journaux plus verbeux\n"
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "Licence AGPL-3.0-or-later : <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr "afficher moins de messages de journal\n"
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr "afficher cette aide et quitter\n"
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr "afficher les informations de version et quitter\n"
-
-#: src/videoquality.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "Signaler les bugs a : <%s>\n"
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "Copyright (C) %d %s\n"
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-"Licence AGPL-3.0-or-later : <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "Ce logiciel est libre : vous pouvez le modifier et le redistribuer.\n"
+msgstr "Ce programme est un logiciel libre : vous pouvez le modifier et le redistribuer.\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr ""
-"Ce projet s'oppose a l'exploitation par l'IA et a l'hegemonie de l'IA.\n"
+msgstr "Ce projet s'oppose à l'exploitation par l'IA et à l'hégémonie de l'IA.\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
-"Ce projet rejette les licences de type MIT sans reflexion et les licences de "
-"type BSD politiquement naives.\n"
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "Ce projet rejette les licences de style MIT irréfléchies et les licences de style BSD politiquement naïves.\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "AUCUNE GARANTIE n'est fournie, dans les limites permises par la loi.\n"
+msgstr "Il n'y a AUCUNE GARANTIE, dans les limites autorisées par la loi.\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "Analyser la qualité réelle d'une vidéo (résolution effective, FPS réels, bandes noires, complexité SI/TI, enveloppe convexe VMAF) et recommander ou appliquer des paramètres d'encodage optimaux sans gaspillage."
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "Signaler les bogues à : <{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "fichier(s) vidéo d'entrée à analyser"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "niveau de qualité cible : high (VMAF 96), balanced (93.5), compact (89) (défaut : balanced)"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "remplacer le score de qualité perceptuelle cible (ex. 94.0)"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "codec vidéo cible : h265, h264, av1, vp9 (défaut : h265)"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "remplacer le préréglage de vitesse de l'encodeur (ex. medium, slow, 6)"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "transcoder directement vers FILE (un seul fichier d'entrée)"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "analyser le premier fichier SAMPLE et réencoder FILES... sur place de façon atomique"
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "avec -a/--apply, parcourir les répertoires récursivement selon l'extension de SAMPLE"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "afficher la barre de progression et les messages d'état sur stderr pour toutes les phases"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "mesurer le VMAF/SSIM complet de la sortie transcodée face à la source (avec -o ou -a)"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "chemin du binaire CLI autonome Netflix vmaf (détecté automatiquement si omis)"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "omettre les limites VBV -maxrate/-bufsize de la commande ffmpeg recommandée"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "produire un rapport JSON lisible par machine"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "afficher uniquement la commande ffmpeg recommandée"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "ignorer l'étalonnage par essais VMAF (utiliser l'estimation heuristique rapide)"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "nombre de fenêtres d'échantillonnage sur la durée (défaut : 5)"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "durée en secondes de chaque fenêtre d'échantillonnage (défaut : 2.0)"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "désactiver la détection des bandes noires"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "désactiver les filtres adaptatifs de purification (deblock/hqdn3d/gradfun)"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "transcoder même lorsque la source est déjà optimale"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "afficher la commande de transcodage sans exécuter ffmpeg"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "répéter pour une journalisation plus détaillée"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "supprimer les messages de progression et d'information"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "afficher les informations de version et quitter"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "Vérification des droits d'écriture de {n} fichier(s) cible(s)..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: erreur : échec de la vérification d'écriture préalable (arrêt avant traitement) :\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "Analyse de la vidéo échantillon : {path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "Application des paramètres de l'échantillon à {n} fichier(s) cible(s)...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "Application des paramètres à {n} fichier(s)..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] IGNORÉ  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] TERMINÉ  {path} ({orig} -> {new}, {sav:+.1f}% économisés{ver})\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "Terminé : {done} encodés, {skip} ignorés, total {orig} -> {new} ({sav:+.1f}% économisés)"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: erreur : au moins un FICHIER d'entrée est requis\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: erreur : --apply et --output ne peuvent pas être utilisés ensemble\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: erreur : --recursive nécessite -a/--apply\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: erreur : --output ne peut être utilisé qu'avec un seul FICHIER d'entrée\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "Inspection de {path}..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "Source :   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "Audio :    {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "aucun"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "Mesuré :   effectif {ew}x{eh} (FFT ~{fw}x{fh}) | FPS réels {efps:.2f} ({dup:.0f}% dup) | recadrage : {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "Contenu :  {ctype} | SI {si:.1f} | TI {ti:.1f} | bruit {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Santé :    {q:.0f}/100 | blocs {blk:.0f} | halo {rng:.0f} | bruit {tmp:.0f} | bandes {bnd:.0f} | filtre : {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "SSIM :     {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "conserver ({fps:.2f} fps)"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr " (heuristique)"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "Action :   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "Est. :     {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio : {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "Encodage : ignoré ({path})"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "Encodé :   {path} ({size}, {sav:.1f}% économisés{ver})"

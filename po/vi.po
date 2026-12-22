@@ -2,79 +2,260 @@ msgid ""
 msgstr ""
 "Project-Id-Version: videoquality\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"POT-Creation-Date: 2026-12-22 18:01+0800\n"
 "Language: vi\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/videoquality.c:32
-msgid ""
-"Usage: videoquality [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
-msgstr ""
-"Cách dùng: videoquality [OPTION]... [FILE]...\n"
-"Nối các FILE và ghi ra đầu ra chuẩn. Khi không có FILE hoặc FILE là -,\n"
-"đọc từ đầu vào chuẩn.\n"
+#: src/videoquality.py:47
+#, python-brace-format
+msgid "Copyright (C) {year} {author}\n"
+msgstr "Bản quyền (C) {year} {author}\n"
 
-#: src/videoquality.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "lap lai de hien thi nhieu nhat ky chi tiet hon\n"
+#: src/videoquality.py:48
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+msgstr "Giấy phép AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
 
-#: src/videoquality.c:40
-msgid "show less logging messages\n"
-msgstr "hien thi it thong diep nhat ky hon\n"
-
-#: src/videoquality.c:42
-msgid "display this help and exit\n"
-msgstr "hiển thị trợ giúp này và thoát\n"
-
-#: src/videoquality.c:44
-msgid "output version information and exit\n"
-msgstr "in thông tin phiên bản và thoát\n"
-
-#: src/videoquality.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "Báo lỗi tới: <%s>\n"
-
-#: src/videoquality.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
-
-#: src/videoquality.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "Bản quyền (C) %d %s\n"
-
-#: src/videoquality.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-"Giấy phép AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-
-#: src/videoquality.c:84
+#: src/videoquality.py:49
 msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "Đây là phần mềm tự do: bạn có thể sửa đổi và phân phối lại.\n"
+msgstr "Đây là phần mềm tự do: bạn được tự do chỉnh sửa và phân phối lại.\n"
 
-#: src/videoquality.c:86
+#: src/videoquality.py:50
 msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr "Dự án này phản đối bóc lột AI và bá quyền AI.\n"
+msgstr "Dự án này phản đối sự bóc lột và bá quyền của AI.\n"
 
-#: src/videoquality.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
-"Dự án này bác bỏ kiểu cấp phép MIT máy móc và kiểu cấp phép BSD ngây ngô về "
-"chính trị.\n"
+#: src/videoquality.py:53
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing.\n"
+msgstr "Dự án này từ chối giấy phép kiểu MIT thiếu cân nhắc và giấy phép kiểu BSD ngây thơ về chính trị.\n"
 
-#: src/videoquality.c:90
+#: src/videoquality.py:57
 msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "KHÔNG CÓ BẤT KỲ BẢO HÀNH nào trong phạm vi luật cho phép.\n"
+msgstr "Trong phạm vi pháp luật cho phép, KHÔNG CÓ BẢO HÀNH NÀO.\n"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src/videoquality.py:64
+msgid "Analyze actual video quality (effective resolution, true FPS, black bars, SI/TI complexity, VMAF convex hull) and recommend or apply optimal non-wasteful encoding parameters."
+msgstr "Phân tích chất lượng video thực tế (độ phân giải hiệu dụng, FPS thực, viền đen, độ phức tạp SI/TI, bao lồi VMAF) và đề xuất hoặc áp dụng tham số mã hóa tối ưu không lãng phí."
+
+#: src/videoquality.py:68
+#, python-brace-format
+msgid "Report bugs to: <{email}>"
+msgstr "Báo lỗi tới: <{email}>"
+
+#: src/videoquality.py:74
+msgid "input video file(s) to analyze"
+msgstr "tệp video đầu vào cần phân tích"
+
+#: src/videoquality.py:80
+msgid "target quality tier: high (VMAF 96), balanced (93.5), compact (89) (default: balanced)"
+msgstr "mức chất lượng mục tiêu: high (VMAF 96), balanced (93.5), compact (89) (mặc định: balanced)"
+
+#: src/videoquality.py:87
+msgid "override target perceptual quality score (e.g. 94.0)"
+msgstr "ghi đè điểm chất lượng cảm nhận mục tiêu (ví dụ: 94.0)"
+
+#: src/videoquality.py:93
+msgid "target video codec: h265, h264, av1, vp9 (default: h265)"
+msgstr "codec video mục tiêu: h265, h264, av1, vp9 (mặc định: h265)"
+
+#: src/videoquality.py:98
+msgid "override encoder speed preset (e.g. medium, slow, 6)"
+msgstr "ghi đè preset tốc độ bộ mã hóa (ví dụ: medium, slow, 6)"
+
+#: src/videoquality.py:104
+msgid "transcode directly to FILE (single input file only)"
+msgstr "chuyển mã trực tiếp ra FILE (chỉ một tệp đầu vào)"
+
+#: src/videoquality.py:109
+msgid "analyze first SAMPLE file and re-encode FILES... in place atomically"
+msgstr "phân tích tệp SAMPLE đầu tiên và mã hóa lại nguyên tử tại chỗ các FILES..."
+
+#: src/videoquality.py:114
+msgid "with -a/--apply, recurse into directories matching SAMPLE's extension"
+msgstr "dùng với -a/--apply, duyệt đệ quy thư mục khớp phần mở rộng của SAMPLE"
+
+#: src/videoquality.py:119
+msgid "show progress bar and status messages on stderr for all phases"
+msgstr "hiển thị thanh tiến trình và thông báo trạng thái trên stderr cho mọi giai đoạn"
+
+#: src/videoquality.py:124
+msgid "measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"
+msgstr "đo VMAF/SSIM toàn video của đầu ra so với nguồn (dùng với -o hoặc -a)"
+
+#: src/videoquality.py:130
+msgid "path to standalone Netflix vmaf CLI binary (auto-detected if omitted)"
+msgstr "đường dẫn tới tệp nhị phân CLI Netflix vmaf độc lập (tự động phát hiện nếu bỏ qua)"
+
+#: src/videoquality.py:135
+msgid "omit -maxrate/-bufsize VBV bandwidth caps from recommended ffmpeg command"
+msgstr "bỏ qua giới hạn băng thông VBV -maxrate/-bufsize trong lệnh ffmpeg đề xuất"
+
+#: src/videoquality.py:141
+msgid "output machine-readable JSON report"
+msgstr "xuất báo cáo JSON máy đọc được"
+
+#: src/videoquality.py:146
+msgid "print only the recommended ffmpeg command"
+msgstr "chỉ in lệnh ffmpeg được đề xuất"
+
+#: src/videoquality.py:151
+msgid "skip VMAF convex-hull trial calibration (use fast heuristic estimation)"
+msgstr "bỏ qua hiệu chuẩn thử nghiệm bao lồi VMAF (dùng ước lượng heuristic nhanh)"
+
+#: src/videoquality.py:158
+msgid "number of sample windows across the timeline (default: 5)"
+msgstr "số cửa sổ lấy mẫu dọc theo dòng thời gian (mặc định: 5)"
+
+#: src/videoquality.py:165
+msgid "duration in seconds of each sample window (default: 2.0)"
+msgstr "thời lượng tính bằng giây của mỗi cửa sổ mẫu (mặc định: 2.0)"
+
+#: src/videoquality.py:170
+msgid "disable black-bar crop detection"
+msgstr "tắt phát hiện cắt viền đen"
+
+#: src/videoquality.py:175
+msgid "disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"
+msgstr "tắt bộ lọc tinh lọc khuyết tật thích ứng (deblock/hqdn3d/gradfun)"
+
+#: src/videoquality.py:180
+msgid "transcode even when the source is already optimal"
+msgstr "vẫn chuyển mã ngay cả khi nguồn đã tối ưu"
+
+#: src/videoquality.py:185
+msgid "show the transcode command without executing ffmpeg"
+msgstr "hiển thị lệnh chuyển mã mà không thực thi ffmpeg"
+
+#: src/videoquality.py:191
+msgid "repeat for more verbose logging"
+msgstr "lặp lại để ghi nhật ký chi tiết hơn"
+
+#: src/videoquality.py:196
+msgid "suppress progress and informational messages"
+msgstr "ẩn tiến trình và thông báo thông tin"
+
+#: src/videoquality.py:201
+msgid "output version information and exit"
+msgstr "hiển thị thông tin phiên bản rồi thoát"
+
+#: src/videoquality.py:222
+#, python-brace-format
+msgid "Checking writability of {n} target file(s)..."
+msgstr "Đang kiểm tra quyền ghi của {n} tệp đích..."
+
+#: src/videoquality.py:226
+msgid "videoquality: error: pre-flight writability check failed (aborting before work):\n"
+msgstr "videoquality: lỗi: kiểm tra quyền ghi trước khi chạy thất bại (hủy trước khi xử lý):\n"
+
+#: src/videoquality.py:233
+#, python-brace-format
+msgid "Analyzing sample video: {path}"
+msgstr "Đang phân tích video mẫu: {path}"
+
+#: src/videoquality.py:267
+#, python-brace-format
+msgid "Applying sample parameters to {n} target file(s)...\n"
+msgstr "Đang áp dụng tham số mẫu cho {n} tệp đích...\n"
+
+#: src/videoquality.py:270
+#, python-brace-format
+msgid "Applying parameters to {n} file(s)..."
+msgstr "Đang áp dụng tham số cho {n} tệp..."
+
+#: src/videoquality.py:306
+#, python-brace-format
+msgid "  [{i}/{n}] SKIP  {path}\n"
+msgstr "  [{i}/{n}] BỎ QUA  {path}\n"
+
+#: src/videoquality.py:315
+#, no-python-format, python-brace-format
+msgid "  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n"
+msgstr "  [{i}/{n}] XONG  {path} ({orig} -> {new}, tiết kiệm {sav:+.1f}%{ver})\n"
+
+#: src/videoquality.py:332
+#, no-python-format, python-brace-format
+msgid "Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)"
+msgstr "Hoàn tất: đã mã hóa {done}, bỏ qua {skip}, tổng {orig} -> {new} (tiết kiệm {sav:+.1f}%)"
+
+#: src/videoquality.py:374
+msgid "videoquality: error: at least one input FILE is required\n"
+msgstr "videoquality: lỗi: cần ít nhất một tệp đầu vào FILE\n"
+
+#: src/videoquality.py:378
+msgid "videoquality: error: --apply and --output cannot be used together\n"
+msgstr "videoquality: lỗi: không thể dùng --apply và --output cùng lúc\n"
+
+#: src/videoquality.py:382
+msgid "videoquality: error: --recursive requires -a/--apply\n"
+msgstr "videoquality: lỗi: --recursive yêu cầu -a/--apply\n"
+
+#: src/videoquality.py:386
+msgid "videoquality: error: --output can only be used with a single input FILE\n"
+msgstr "videoquality: lỗi: --output chỉ dùng được với một tệp đầu vào FILE\n"
+
+#: src/videoquality.py:404
+#, python-brace-format
+msgid "Probing {path}..."
+msgstr "Đang kiểm tra {path}..."
+
+#: src/vq/report.py:31
+#, python-brace-format
+msgid "Source:   {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+msgstr "Nguồn:    {w}x{h} @ {fps:.2f} fps | {codec} ({pix}, {bits}-bit) | {br} | {size} | {dur}"
+
+#: src/vq/report.py:46
+#, python-brace-format
+msgid "Audio:    {codec} {ch}ch {sr} Hz | {br}"
+msgstr "Âm thanh: {codec} {ch}ch {sr} Hz | {br}"
+
+#: src/vq/report.py:57 src/vq/report.py:81
+msgid "none"
+msgstr "không có"
+
+#: src/vq/report.py:61
+#, no-python-format, python-brace-format
+msgid "Measured: effective {ew}x{eh} (FFT ~{fw}x{fh}) | true FPS {efps:.2f} ({dup:.0f}% dup) | crop: {crop}"
+msgstr "Đo được:  hiệu dụng {ew}x{eh} (FFT ~{fw}x{fh}) | FPS thực {efps:.2f} ({dup:.0f}% trùng) | cắt: {crop}"
+
+#: src/vq/report.py:72
+#, python-brace-format
+msgid "Content:  {ctype} | SI {si:.1f} | TI {ti:.1f} | noise {no:.2f}"
+msgstr "Nội dung: {ctype} | SI {si:.1f} | TI {ti:.1f} | nhiễu {no:.2f}"
+
+#: src/vq/report.py:84
+#, python-brace-format
+msgid "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+msgstr "Sức khỏe: {q:.0f}/100 | khối {blk:.0f} | viền ảo {rng:.0f} | nhấp nháy {tmp:.0f} | dải màu {bnd:.0f} | lọc: {pf}"
+
+#: src/vq/report.py:101
+#, python-brace-format
+msgid "SSIM:     {scores}"
+msgstr "Điểm SSIM: {scores}"
+
+#: src/vq/report.py:103
+#, python-brace-format
+msgid "keep ({fps:.2f} fps)"
+msgstr "giữ nguyên ({fps:.2f} fps)"
+
+#: src/vq/report.py:108
+msgid " (heuristic)"
+msgstr " (ước lượng)"
+
+#: src/vq/report.py:111
+#, python-brace-format
+msgid "Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+msgstr "Đề xuất:  {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}"
+
+#: src/vq/report.py:126
+#, python-brace-format
+msgid "Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}"
+msgstr "Ước tính: {br}{vbv} (~{size}, {sav:+.1f}% so với nguồn) | âm thanh: {audio}"
+
+#: src/vq/report.py:140
+#, python-brace-format
+msgid "Encode:   skipped ({path})"
+msgstr "Mã hóa:   đã bỏ qua ({path})"
+
+#: src/vq/report.py:148
+#, no-python-format, python-brace-format
+msgid "Encoded:  {path} ({size}, {sav:.1f}% saved{ver})"
+msgstr "Đã mã hóa: {path} ({size}, tiết kiệm {sav:.1f}%{ver})"
