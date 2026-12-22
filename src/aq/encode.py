@@ -15,6 +15,7 @@ import sys
 import tempfile
 from typing import TYPE_CHECKING, Any, TextIO
 
+from aq.metrics import measure_audio_quality
 from aq.probe import AudioMediaInfo, probe_audio
 from aq.recommend import (
     AudioRecommendation,
@@ -36,6 +37,8 @@ class AudioEncodeResult:
     output_bytes: int
     savings_percent: float
     command: str
+    verified_score: float | None = None
+    verified_metric: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -111,6 +114,9 @@ def transcode_audio(
     force: bool = False,
     dry_run: bool = False,
     quiet: bool = False,
+    verify: bool = False,
+    visqol_bin: str | None = None,
+    speech_mode: bool = False,
     progress: ProgressReporter | None = None,
     progress_stream: TextIO = sys.stderr,
 ) -> AudioEncodeResult:
@@ -157,6 +163,18 @@ def transcode_audio(
         else 0.0
     )
 
+    verified_score: float | None = None
+    verified_metric: str | None = None
+    if verify and os.path.isfile(output_path):
+        verified_score, verified_metric = measure_audio_quality(
+            media.path,
+            output_path,
+            ref_stream_index=media.audio.index,
+            speech_mode=speech_mode,
+            visqol_bin=visqol_bin,
+            progress=progress,
+        )
+
     return AudioEncodeResult(
         input_path=media.path,
         output_path=output_path,
@@ -165,6 +183,8 @@ def transcode_audio(
         output_bytes=out_bytes,
         savings_percent=round(savings, 1),
         command=cmd_str,
+        verified_score=verified_score,
+        verified_metric=verified_metric,
     )
 
 
@@ -177,6 +197,9 @@ def transcode_audio_inplace_atomic(
     total: int = 1,
     force: bool = False,
     dry_run: bool = False,
+    verify: bool = False,
+    visqol_bin: str | None = None,
+    speech_mode: bool = False,
     progress: ProgressReporter | None = None,
 ) -> AudioEncodeResult:
     """Re-encode target audio (or audio track in video) to a sibling temp file and atomically replace."""
@@ -214,6 +237,18 @@ def transcode_audio_inplace_atomic(
         if not os.path.isfile(tmp_path) or os.path.getsize(tmp_path) == 0:
             raise RuntimeError(f"ffmpeg produced empty output for {target_path}")
 
+        verified_score: float | None = None
+        verified_metric: str | None = None
+        if verify:
+            verified_score, verified_metric = measure_audio_quality(
+                target_path,
+                tmp_path,
+                ref_stream_index=target_media.audio.index,
+                speech_mode=speech_mode,
+                visqol_bin=visqol_bin,
+                progress=progress,
+            )
+
         out_bytes = os.path.getsize(tmp_path)
         savings = (
             ((target_media.size_bytes - out_bytes) / float(target_media.size_bytes)) * 100.0
@@ -236,6 +271,8 @@ def transcode_audio_inplace_atomic(
             output_bytes=out_bytes,
             savings_percent=round(savings, 1),
             command=display_cmd_str,
+            verified_score=verified_score,
+            verified_metric=verified_metric,
         )
     finally:
         if tmp_path and os.path.exists(tmp_path):

@@ -38,6 +38,7 @@ videoquality -a -r --progress sample.mp4 ./recordings/
 - `-c, --codec {h265,h264,av1,vp9}` — target video codec (default: `h265`)
 - `--audio-codec {auto,opus,aac,mp3,flac,copy}` — target audio codec for recreated video audio (default: `auto`)
 - `--no-audio-analyze` — skip audio signal analysis and use fast metadata heuristic
+- `--keep-surround` — retain true 5.1/7.1 surround channels instead of downmixing to stereo
 - `--preset PRESET` — override encoder preset
 - `-o, --output FILE` — transcode directly to `FILE` (single input)
 - `-a, --apply` — analyze first `SAMPLE` file and atomically re-encode `FILES...` in place (checks all targets are writable before starting)

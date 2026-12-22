@@ -80,6 +80,19 @@ invoked automatically by *videoquality*(1) to recreate video audio tracks.
 *--progress*::
   Show progress bar and status messages on stderr.
 
+*--keep-surround*::
+  Retain true 5.1/7.1 multichannel surround audio instead of downmixing to
+  2-channel stereo for universal web/mobile playback.
+
+*--verify*::
+  Measure perceptual ViSQOL MOS-LQO quality (1.0..5.0) of transcoded output
+  against the source when the optional external *visqol* CLI is installed
+  (silently skipped if unavailable).
+
+*--visqol-bin* _PATH_::
+  Explicit path to an external *visqol* CLI binary (auto-detected via
+  `VISQOL_BIN` or `PATH` if omitted).
+
 *--json*::
   Output a machine-readable JSON report.
 

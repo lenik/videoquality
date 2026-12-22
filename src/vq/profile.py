@@ -207,6 +207,7 @@ def _audio_recommendation_from_dict(data: dict[str, Any]) -> AudioRecommendation
         savings_percent=float(data["savings_percent"]),
         reasons=list(data.get("reasons", [])),
         ffmpeg_cmd=str(data.get("ffmpeg_cmd", "")),
+        vbr_quality=int(data["vbr_quality"]) if data.get("vbr_quality") is not None else None,
     )
 
 
@@ -251,6 +252,9 @@ def _video_recommendation_from_dict(
         ),
         audio_af=data.get("audio_af"),
         audio_application=data.get("audio_application"),
+        audio_vbr_quality=(
+            int(data["audio_vbr_quality"]) if data.get("audio_vbr_quality") is not None else None
+        ),
         audio_analysis=audio_analysis,
         audio_recommendation=audio_recommendation,
     )
@@ -361,6 +365,7 @@ def adapt_video_recommendation(
         audio_sample_rate=sample_rec.audio_sample_rate,
         audio_af=sample_rec.audio_af,
         audio_application=sample_rec.audio_application,
+        audio_vbr_quality=sample_rec.audio_vbr_quality,
         maxrate=sample_rec.maxrate,
         bufsize=sample_rec.bufsize,
     )

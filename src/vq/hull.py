@@ -141,6 +141,7 @@ def build_ffmpeg_args(
     audio_sample_rate: int | None = None,
     audio_af: str | None = None,
     audio_application: str | None = None,
+    audio_vbr_quality: int | None = None,
     maxrate: int | None = None,
     bufsize: int | None = None,
 ) -> list[str]:
@@ -170,7 +171,9 @@ def build_ffmpeg_args(
         cmd.extend(["-c:a", audio_action])
         if audio_action == "libopus" and audio_application:
             cmd.extend(["-application", audio_application])
-        if audio_action != "flac" and audio_bitrate > 0:
+        if audio_action == "libmp3lame" and audio_vbr_quality is not None:
+            cmd.extend(["-q:a", str(audio_vbr_quality)])
+        elif audio_action != "flac" and audio_bitrate > 0:
             cmd.extend(["-b:a", f"{audio_bitrate // 1000}k"])
         if audio_channels is not None and audio_channels > 0:
             cmd.extend(["-ac", str(audio_channels)])

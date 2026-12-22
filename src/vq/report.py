@@ -146,7 +146,9 @@ def format_report(
         audio_summary = rec.audio_action
     else:
         a_parts = [rec.audio_action]
-        if rec.audio_action != "flac" and rec.audio_bitrate > 0:
+        if rec.audio_action == "libmp3lame" and rec.audio_vbr_quality is not None:
+            a_parts.append(f"q={rec.audio_vbr_quality}")
+        elif rec.audio_action != "flac" and rec.audio_bitrate > 0:
             a_parts.append(f"{rec.audio_bitrate // 1000}k")
         if rec.audio_channels:
             a_parts.append(f"{rec.audio_channels}ch")

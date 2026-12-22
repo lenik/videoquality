@@ -85,6 +85,7 @@ class Recommendation:
     audio_sample_rate: int | None = None
     audio_af: str | None = None
     audio_application: str | None = None
+    audio_vbr_quality: int | None = None
     audio_analysis: AudioAnalysisResult | None = None
     audio_recommendation: AudioRecommendation | None = None
 
@@ -181,6 +182,7 @@ def recommend_encoding(
     enable_purify: bool = True,
     audio_codec: str = "auto",
     analyze_audio_track: bool = True,
+    keep_surround: bool = False,
     progress: ProgressReporter | None = None,
 ) -> Recommendation:
     """Compute optimal non-wasteful encoding parameters using health-calibrated VMAF convex hull."""
@@ -277,6 +279,7 @@ def recommend_encoding(
     audio_sample_rate: int | None = None
     audio_af: str | None = None
     audio_application: str | None = None
+    audio_vbr_quality: int | None = None
     audio_analysis: AudioAnalysisResult | None = None
     audio_rec: AudioRecommendation | None = None
 
@@ -301,6 +304,9 @@ def recommend_encoding(
                 codec=audio_codec,
                 output_path=output_path,
                 video_codec=codec,
+                video_bitrate_bps=est_video_bps,
+                video_content_type=analysis.content_type,
+                keep_surround=keep_surround,
             )
             if audio_rec.action == "keep":
                 audio_action = "copy"
@@ -312,6 +318,7 @@ def recommend_encoding(
                 audio_sample_rate = audio_rec.sample_rate
                 audio_af = audio_rec.af
                 audio_application = audio_rec.application
+                audio_vbr_quality = audio_rec.vbr_quality
         except Exception:
             audio_action, audio_bps = _choose_audio(media, codec)
     else:
@@ -404,6 +411,7 @@ def recommend_encoding(
         audio_sample_rate=audio_sample_rate,
         audio_af=audio_af,
         audio_application=audio_application,
+        audio_vbr_quality=audio_vbr_quality,
         maxrate=maxrate,
         bufsize=bufsize,
     )
@@ -441,6 +449,7 @@ def recommend_encoding(
         audio_sample_rate=audio_sample_rate,
         audio_af=audio_af,
         audio_application=audio_application,
+        audio_vbr_quality=audio_vbr_quality,
         audio_analysis=audio_analysis,
         audio_recommendation=audio_rec,
     )

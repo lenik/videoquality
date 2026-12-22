@@ -25,7 +25,7 @@ _videoquality()
 	esac
 
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --audio-codec --no-audio-analyze --preset --output -o --apply -a --profile -p --recursive -r --progress --verify --vmaf-bin --no-vbv --no-purify --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --audio-codec --no-audio-analyze --keep-surround --preset --output -o --apply -a --profile -p --recursive -r --progress --verify --vmaf-bin --no-vbv --no-purify --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
 		return
 	fi
 

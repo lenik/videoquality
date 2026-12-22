@@ -125,7 +125,12 @@ def format_audio_report(
             sr=a.sample_rate,
         )
     else:
-        br_str = _format_bitrate(rec.bitrate) if rec.bitrate > 0 else _("lossless")
+        if rec.vbr_quality is not None:
+            br_str = f"VBR q={rec.vbr_quality} (~{_format_bitrate(rec.estimated_bitrate)})"
+        elif rec.bitrate > 0:
+            br_str = _format_bitrate(rec.bitrate)
+        else:
+            br_str = _("lossless")
         app_note = f" app={rec.application}" if rec.application else ""
         af_note = f" af={rec.af}" if rec.af else ""
         action_detail = f"{rec.encoder} {br_str} | {rec.channels}ch @ {rec.sample_rate} Hz{app_note}{af_note}"
@@ -152,12 +157,16 @@ def format_audio_report(
         if encode_res.skipped:
             lines.append(_("Encode:   skipped ({path})").format(path=encode_res.output_path))
         else:
+            ver_note = ""
+            if encode_res.verified_score is not None:
+                ver_note = f", verified ViSQOL MOS {encode_res.verified_score:.2f}"
             lines.append(
                 # xgettext: no-python-format
-                _("Encoded:  {path} ({size}, {sav:.1f}% saved)").format(
+                _("Encoded:  {path} ({size}, {sav:.1f}% saved{ver})").format(
                     path=encode_res.output_path,
                     size=_format_bytes(encode_res.output_bytes),
                     sav=encode_res.savings_percent,
+                    ver=ver_note,
                 )
             )
 

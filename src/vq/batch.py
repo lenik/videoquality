@@ -169,6 +169,7 @@ def transcode_inplace_atomic(
         audio_sample_rate=rec.audio_sample_rate,
         audio_af=rec.audio_af,
         audio_application=rec.audio_application,
+        audio_vbr_quality=rec.audio_vbr_quality,
         maxrate=rec.maxrate,
         bufsize=rec.bufsize,
     )
@@ -212,6 +213,7 @@ def transcode_inplace_atomic(
             audio_sample_rate=rec.audio_sample_rate,
             audio_af=rec.audio_af,
             audio_application=rec.audio_application,
+            audio_vbr_quality=rec.audio_vbr_quality,
             maxrate=rec.maxrate,
             bufsize=rec.bufsize,
         )

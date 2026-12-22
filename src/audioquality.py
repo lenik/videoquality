@@ -129,6 +129,22 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("with -a/--apply, recurse into directories matching SAMPLE's extension"),
     )
     parser.add_argument(
+        "--keep-surround",
+        action="store_true",
+        help=_("retain true 5.1/7.1 surround channels instead of downmixing to stereo"),
+    )
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help=_("measure perceptual ViSQOL MOS-LQO score of output if external visqol CLI is installed"),
+    )
+    parser.add_argument(
+        "--visqol-bin",
+        metavar="PATH",
+        default=None,
+        help=_("path to optional external visqol CLI binary (auto-detected if omitted)"),
+    )
+    parser.add_argument(
         "--progress",
         action="store_true",
         help=_("show progress bar and status messages on stderr for all phases"),
@@ -240,6 +256,7 @@ def _run_apply_mode(
                 quality_tier=args.quality,
                 codec=args.codec,
                 output_path=sample_path,
+                keep_surround=args.keep_surround,
             )
             if profile_path:
                 save_profile(
@@ -279,6 +296,9 @@ def _run_apply_mode(
                 total=len(targets),
                 force=args.force,
                 dry_run=args.dry_run,
+                verify=args.verify,
+                visqol_bin=args.visqol_bin,
+                speech_mode=(sample_analysis.content_type == "speech"),
                 progress=progress,
             )
             encode_results.append(res)
@@ -421,6 +441,7 @@ def main(argv: list[str]) -> int:
                     quality_tier=args.quality,
                     codec=args.codec,
                     output_path=args.output,
+                    keep_surround=args.keep_surround,
                 )
                 if profile_path:
                     loaded_profile = QualityProfile(
@@ -441,6 +462,9 @@ def main(argv: list[str]) -> int:
                     force=args.force,
                     dry_run=args.dry_run,
                     quiet=args.quiet or args.json_output or args.ffmpeg_cmd,
+                    verify=args.verify,
+                    visqol_bin=args.visqol_bin,
+                    speech_mode=(analysis.content_type == "speech"),
                     progress=progress,
                 )
 

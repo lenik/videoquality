@@ -29,6 +29,14 @@ videoquality (0.1.1) unstable; urgency=medium
     saves analysis & recommendation profile when absent, loads and applies
     directly when present, and reports clearly if videoquality is given an
     audio-only profile created by audioquality.
+  * Refine audio decision engine with 4-dimension rule matrix: strict MP4/MOV
+    compatibility whitelist (aac/mp3 only; transcode opus/ac3/dts/flac/pcm to
+    AAC-LC), default 5.1/7.1 surround downmix to stereo with --keep-surround,
+    perceptual transparency floor copy guard (AAC <=128k / Opus <=96k stereo
+    in balanced/high; compact allowed to compress), audio/video bitrate share
+    imbalance guard (>140k and >20% of output) with video SI/TI speech synergy,
+    libmp3lame VBR (-q:a), and optional external ViSQOL CLI --verify support
+    (src/aq/metrics.py, zero mandatory dependencies).
 
   * Align detected crop dimensions downward to multiples of 8 (with symmetric
     even x/y offsets for yuv420p chroma alignment) to prevent green edges or

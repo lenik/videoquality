@@ -21,6 +21,7 @@ from aq.analyze import (
     estimate_effective_bit_depth,
     snap_sample_rate,
 )
+from aq.metrics import detect_visqol_backend, measure_audio_quality, parse_visqol_mos
 from aq.probe import AudioMediaInfo, AudioTrackInfo, probe_audio
 from aq.recommend import recommend_audio_encoding
 from vq.profile import default_profile_path, load_profile, resolve_profile_arg
@@ -210,6 +211,147 @@ class AudioPureUnitTests(unittest.TestCase):
         rec_keep = recommend_audio_encoding(opus_media, mono_analysis, quality_tier="balanced", codec="auto")
         self.assertEqual(rec_keep.action, "keep")
         self.assertEqual(rec_keep.encoder, "copy")
+
+    def test_four_dimension_matrix_and_mp3_vbr_and_visqol(self) -> None:
+        sr = 48000
+        t = np.arange(sr * 2, dtype=np.float32) / sr
+        rng = np.random.default_rng(11)
+        # True stereo speech-band audio
+        env = np.where((t % 0.5) < 0.35, 1.0, 0.0).astype(np.float32)
+        sig_l = env * (0.3 * np.sin(2.0 * np.pi * 450.0 * t) + 0.2 * np.sin(2.0 * np.pi * 1400.0 * t))
+        sig_r = env * (0.3 * np.sin(2.0 * np.pi * 550.0 * t + 0.7) + 0.2 * np.sin(2.0 * np.pi * 1900.0 * t))
+        speech_stereo = analyze_audio_pcm(
+            [np.stack([sig_l, sig_r], axis=1).astype(np.float32)],
+            sample_rate=sr,
+            source_channels=2,
+            is_lossless=False,
+        )
+        self.assertEqual(speech_stereo.content_type, "speech")
+        self.assertEqual(speech_stereo.effective_channels, 2)
+
+        def _make_media(codec: str, channels: int, bitrate: int, has_video: bool = True) -> AudioMediaInfo:
+            return AudioMediaInfo(
+                path="/tmp/test.mp4",
+                format_name="mov,mp4",
+                duration=60.0,
+                size_bytes=int((bitrate * 60) / 8),
+                total_bitrate=bitrate,
+                has_video=has_video,
+                audio_stream_count=1,
+                audio=AudioTrackInfo(
+                    index=1 if has_video else 0,
+                    audio_index=0,
+                    codec=codec,
+                    profile="",
+                    channels=channels,
+                    channel_layout="5.1" if channels == 6 else ("stereo" if channels == 2 else "mono"),
+                    sample_rate=48000,
+                    sample_fmt="fltp",
+                    bit_depth=0,
+                    bitrate=bitrate,
+                    duration=60.0,
+                    is_lossless=False,
+                    language="",
+                    title="",
+                ),
+            )
+
+        # Rule 1: Opus in MP4 (h265) MUST transcode to AAC for browser/Safari compatibility
+        rec_mp4_opus = recommend_audio_encoding(
+            _make_media("opus", 2, 96_000),
+            speech_stereo,
+            quality_tier="balanced",
+            codec="auto",
+            video_codec="h265",
+        )
+        self.assertEqual(rec_mp4_opus.action, "reencode")
+        self.assertEqual(rec_mp4_opus.codec, "aac")
+
+        # Rule 2: True 5.1 surround downmixes to 2ch by default, retained with keep_surround=True
+        true_51_pcm = rng.normal(0.0, 0.15, size=(sr, 6)).astype(np.float32)
+        analysis_51 = analyze_audio_pcm([true_51_pcm], sample_rate=sr, source_channels=6)
+        self.assertEqual(analysis_51.effective_channels, 6)
+        rec_51_default = recommend_audio_encoding(
+            _make_media("aac", 6, 384_000),
+            analysis_51,
+            quality_tier="balanced",
+            video_codec="h265",
+        )
+        self.assertEqual(rec_51_default.action, "reencode")
+        self.assertEqual(rec_51_default.channels, 2)
+
+        rec_51_keep = recommend_audio_encoding(
+            _make_media("aac", 6, 384_000),
+            analysis_51,
+            quality_tier="balanced",
+            video_codec="h265",
+            keep_surround=True,
+        )
+        self.assertEqual(rec_51_keep.channels, 6)
+
+        # Rule 3: 128k stereo AAC speech -> keep in balanced/high, compress in compact
+        aac_128 = _make_media("aac", 2, 128_000)
+        rec_bal = recommend_audio_encoding(aac_128, speech_stereo, quality_tier="balanced", video_codec="h265")
+        self.assertEqual(rec_bal.action, "keep")
+        self.assertEqual(rec_bal.encoder, "copy")
+
+        rec_high = recommend_audio_encoding(aac_128, speech_stereo, quality_tier="high", video_codec="h265")
+        self.assertEqual(rec_high.action, "keep")
+
+        rec_compact = recommend_audio_encoding(aac_128, speech_stereo, quality_tier="compact", video_codec="h265")
+        self.assertEqual(rec_compact.action, "reencode")
+        self.assertLessEqual(rec_compact.bitrate, 96_000)
+
+        # Rule 4: 192k AAC with 300k screencast video (audio share 39% > 20%) -> compress to <= 96k
+        aac_192 = _make_media("aac", 2, 192_000)
+        rec_imb_speech = recommend_audio_encoding(
+            aac_192,
+            speech_stereo,
+            quality_tier="high",
+            video_codec="h265",
+            video_bitrate_bps=300_000,
+            video_content_type="screencast",
+        )
+        self.assertEqual(rec_imb_speech.action, "reencode")
+        self.assertLessEqual(rec_imb_speech.bitrate, 96_000)
+
+        # Broadband music 192k AAC with 300k video -> compress to <= 128k
+        music_stereo = analyze_audio_pcm(
+            [rng.normal(0.0, 0.2, size=(sr, 2)).astype(np.float32)],
+            sample_rate=sr,
+            source_channels=2,
+        )
+        rec_imb_music = recommend_audio_encoding(
+            aac_192,
+            music_stereo,
+            quality_tier="high",
+            video_codec="h265",
+            video_bitrate_bps=300_000,
+            video_content_type="normal",
+        )
+        self.assertEqual(rec_imb_music.action, "reencode")
+        self.assertLessEqual(rec_imb_music.bitrate, 128_000)
+
+        # MP3 VBR (-q:a)
+        rec_mp3 = recommend_audio_encoding(
+            _make_media("pcm_s16le", 2, 1_536_000, has_video=False),
+            music_stereo,
+            quality_tier="balanced",
+            codec="mp3",
+            output_path="/tmp/out.mp3",
+        )
+        self.assertEqual(rec_mp3.encoder, "libmp3lame")
+        self.assertEqual(rec_mp3.vbr_quality, 4)
+        self.assertIn("-q:a 4", rec_mp3.ffmpeg_cmd)
+        self.assertNotIn("-b:a", rec_mp3.ffmpeg_cmd)
+
+        # Optional ViSQOL parser and unavailable fallback
+        self.assertEqual(parse_visqol_mos("ViSQOL v3\nMOS-LQO: 4.5321\n"), 4.532)
+        self.assertIsNone(parse_visqol_mos("no score here"))
+        with mock.patch("shutil.which", return_value=None), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("VISQOL_BIN", None)
+            self.assertEqual(detect_visqol_backend(None), ("unavailable", None))
+            self.assertEqual(measure_audio_quality("/nonexistent", "/nonexistent"), (None, None))
 
 
 @unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe required for integration tests")

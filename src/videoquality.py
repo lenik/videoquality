@@ -112,6 +112,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("disable audio signal analysis (use fast metadata heuristic for audio)"),
     )
     parser.add_argument(
+        "--keep-surround",
+        action="store_true",
+        help=_("retain true 5.1/7.1 surround audio channels instead of downmixing to stereo"),
+    )
+    parser.add_argument(
         "--preset",
         default=None,
         help=_("override encoder speed preset (e.g. medium, slow, 6)"),
@@ -303,6 +308,7 @@ def _run_apply_mode(
                 enable_purify=not args.no_purify,
                 audio_codec=args.audio_codec,
                 analyze_audio_track=not args.no_audio_analyze,
+                keep_surround=args.keep_surround,
                 progress=progress,
             )
             if profile_path:
@@ -522,6 +528,7 @@ def main(argv: list[str]) -> int:
                     enable_purify=not args.no_purify,
                     audio_codec=args.audio_codec,
                     analyze_audio_track=not args.no_audio_analyze,
+                    keep_surround=args.keep_surround,
                     progress=progress,
                 )
                 if profile_path:
