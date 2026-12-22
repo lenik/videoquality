@@ -70,8 +70,10 @@ vq_sources = [
     'src/vq/health.py',
     'src/vq/analyze.py',
     'src/vq/metrics.py',
+    'src/vq/progress.py',
     'src/vq/recommend.py',
     'src/vq/encode.py',
+    'src/vq/batch.py',
 ]
 
 vq_build_pkg = custom_target(

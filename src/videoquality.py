@@ -22,8 +22,10 @@ for _candidate in (_SCRIPT_DIR, _SHARE_DIR):
 
 from commons import format_bitrate, format_bytes, format_duration, init_i18n
 from vq.analyze import AnalysisResult, analyze_video
+from vq.batch import collect_apply_targets, preflight_check_writable, transcode_inplace_atomic
 from vq.encode import EncodeResult, transcode_video
 from vq.probe import MediaInfo, probe_video
+from vq.progress import ProgressReporter
 from vq.recommend import CODEC_SPECS, QUALITY_TIERS, Recommendation, recommend_encoding
 
 if not hasattr(builtins, "_"):
@@ -101,9 +103,24 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("transcode directly to FILE (single input file only)"),
     )
     parser.add_argument(
+        "-a", "--apply",
+        action="store_true",
+        help=_("analyze first SAMPLE file and re-encode FILES... in place atomically"),
+    )
+    parser.add_argument(
+        "-r", "--recursive",
+        action="store_true",
+        help=_("with -a/--apply, recurse into directories matching SAMPLE's extension"),
+    )
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help=_("show progress bar and status messages on stderr for all phases"),
+    )
+    parser.add_argument(
         "--verify",
         action="store_true",
-        help=_("measure full-video VMAF/SSIM of transcoded output against source (with -o)"),
+        help=_("measure full-video VMAF/SSIM of transcoded output against source (with -o or -a)"),
     )
     parser.add_argument(
         "--vmaf-bin",
@@ -325,6 +342,161 @@ def format_report(
     return "\n".join(lines) + "\n"
 
 
+def _run_apply_mode(
+    argv: list[str],
+    args: argparse.Namespace,
+    progress: ProgressReporter,
+) -> int:
+    sample_path = args.files[0]
+    target_args = args.files[1:]
+
+    try:
+        targets = collect_apply_targets(sample_path, target_args, recursive=args.recursive)
+    except Exception as exc:
+        sys.stderr.write(f"{argv[0]}: {exc}\n")
+        return 1
+
+    # Pre-flight writability check BEFORE any heavy analysis or encoding!
+    if not args.dry_run:
+        progress.status(_("Checking writability of {n} target file(s)...").format(n=len(targets)))
+        preflight_errors = preflight_check_writable(targets)
+        if preflight_errors:
+            sys.stderr.write(
+                _("videoquality: error: pre-flight writability check failed (aborting before work):\n")
+            )
+            for err in preflight_errors:
+                sys.stderr.write(f"  - {err}\n")
+            return 1
+
+    tier = QUALITY_TIERS[args.quality]
+    progress.status(_("Analyzing sample video: {path}").format(path=sample_path))
+    try:
+        sample_media = probe_video(sample_path)
+        sample_analysis = analyze_video(
+            sample_media,
+            num_samples=args.samples,
+            sample_duration=args.sample_duration,
+            enable_crop=not args.no_crop,
+            enable_purify=not args.no_purify,
+            ssim_threshold=float(tier["res_ssim"]),
+            p10_threshold=float(tier["p10_ssim"]),
+            progress=progress,
+        )
+        sample_rec = recommend_encoding(
+            sample_media,
+            sample_analysis,
+            quality_tier=args.quality,
+            codec=args.codec,
+            preset=args.preset,
+            fast=args.fast,
+            output_path=sample_path,
+            min_vmaf=args.min_vmaf,
+            vmaf_bin=args.vmaf_bin,
+            enable_vbv=not args.no_vbv,
+            enable_purify=not args.no_purify,
+            progress=progress,
+        )
+    except Exception as exc:
+        sys.stderr.write(f"{argv[0]}: {sample_path}: {exc}\n")
+        return 1
+
+    if not args.json_output and not args.ffmpeg_cmd:
+        sys.stdout.write(format_report(sample_media, sample_analysis, sample_rec, verbose=args.verbose))
+        sys.stdout.write(
+            _("Applying sample parameters to {n} target file(s)...\n").format(n=len(targets))
+        )
+
+    progress.status(_("Applying parameters to {n} file(s)...").format(n=len(targets)))
+
+    encode_results: list[EncodeResult] = []
+    exit_code = 0
+    total_in = 0
+    total_out = 0
+    encoded_count = 0
+    skipped_count = 0
+
+    for idx, target in enumerate(targets, start=1):
+        try:
+            res = transcode_inplace_atomic(
+                target,
+                sample_analysis,
+                sample_rec,
+                index=idx,
+                total=len(targets),
+                force=args.force,
+                dry_run=args.dry_run,
+                verify=args.verify,
+                vmaf_bin=args.vmaf_bin,
+                progress=progress,
+            )
+            encode_results.append(res)
+            total_in += res.input_bytes
+            total_out += res.output_bytes
+            if res.skipped:
+                skipped_count += 1
+            else:
+                encoded_count += 1
+
+            if args.ffmpeg_cmd:
+                sys.stdout.write(res.command + "\n")
+            elif not args.json_output:
+                if res.skipped:
+                    sys.stdout.write(
+                        _("  [{i}/{n}] SKIP  {path}\n").format(i=idx, n=len(targets), path=target)
+                    )
+                else:
+                    ver_note = ""
+                    if res.verified_score is not None:
+                        m_lbl = "VMAF-NEG" if res.verified_metric == "vmaf_neg" else "SSIM-est"
+                        ver_note = f", {m_lbl} {res.verified_score:.2f}"
+                    sys.stdout.write(
+                        _("  [{i}/{n}] DONE  {path} ({orig} -> {new}, {sav:+.1f}% saved{ver})\n").format(
+                            i=idx,
+                            n=len(targets),
+                            path=target,
+                            orig=format_bytes(res.input_bytes),
+                            new=format_bytes(res.output_bytes),
+                            sav=res.savings_percent,
+                            ver=ver_note,
+                        )
+                    )
+        except Exception as exc:
+            sys.stderr.write(f"{argv[0]}: {target}: {exc}\n")
+            exit_code = 1
+
+    overall_savings = ((total_in - total_out) / float(total_in) * 100.0) if total_in > 0 else 0.0
+    progress.status(
+        _("Finished: {done} encoded, {skip} skipped, total {orig} -> {new} ({sav:+.1f}% saved)").format(
+            done=encoded_count,
+            skip=skipped_count,
+            orig=format_bytes(total_in),
+            new=format_bytes(total_out),
+            sav=overall_savings,
+        )
+    )
+
+    if args.json_output:
+        payload = {
+            "sample": {
+                "media": sample_media.to_dict(),
+                "analysis": sample_analysis.to_dict(),
+                "recommendation": sample_rec.to_dict(),
+            },
+            "targets": [r.to_dict() for r in encode_results],
+            "summary": {
+                "total_files": len(targets),
+                "encoded": encoded_count,
+                "skipped": skipped_count,
+                "input_bytes": total_in,
+                "output_bytes": total_out,
+                "savings_percent": round(overall_savings, 1),
+            },
+        }
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+
+    return exit_code
+
+
 def main(argv: list[str]) -> int:
     init_i18n(argv[0])
     parser = build_parser()
@@ -339,16 +511,34 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(_("videoquality: error: at least one input FILE is required\n"))
         return 2
 
+    if args.apply and args.output:
+        sys.stderr.write(_("videoquality: error: --apply and --output cannot be used together\n"))
+        return 2
+
+    if args.recursive and not args.apply:
+        sys.stderr.write(_("videoquality: error: --recursive requires -a/--apply\n"))
+        return 2
+
     if args.output and len(args.files) > 1:
         sys.stderr.write(_("videoquality: error: --output can only be used with a single input FILE\n"))
         return 2
+
+    progress = ProgressReporter(enabled=bool(args.progress and not args.quiet), stream=sys.stderr)
+
+    if args.apply:
+        return _run_apply_mode(argv, args, progress)
 
     tier = QUALITY_TIERS[args.quality]
     results_json: list[dict[str, Any]] = []
     exit_code = 0
 
-    for path in args.files:
+    total_files = len(args.files)
+    for idx, path in enumerate(args.files, start=1):
         try:
+            if total_files > 1:
+                progress.status(f"[{idx}/{total_files}] {path}")
+            else:
+                progress.status(_("Probing {path}...").format(path=path))
             media = probe_video(path)
             analysis = analyze_video(
                 media,
@@ -358,6 +548,7 @@ def main(argv: list[str]) -> int:
                 enable_purify=not args.no_purify,
                 ssim_threshold=float(tier["res_ssim"]),
                 p10_threshold=float(tier["p10_ssim"]),
+                progress=progress,
             )
             rec = recommend_encoding(
                 media,
@@ -371,6 +562,7 @@ def main(argv: list[str]) -> int:
                 vmaf_bin=args.vmaf_bin,
                 enable_vbv=not args.no_vbv,
                 enable_purify=not args.no_purify,
+                progress=progress,
             )
 
             encode_res: EncodeResult | None = None
@@ -385,6 +577,7 @@ def main(argv: list[str]) -> int:
                     quiet=args.quiet or args.json_output or args.ffmpeg_cmd,
                     verify=args.verify,
                     vmaf_bin=args.vmaf_bin,
+                    progress=progress,
                 )
 
             if args.json_output:

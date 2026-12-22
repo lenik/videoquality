@@ -24,6 +24,7 @@ from vq.analyze import (
     resample_luma,
     snap_fps,
 )
+from vq.batch import collect_apply_targets, preflight_check_writable
 from vq.health import (
     analyze_source_health,
     calibrate_target_vmaf,
@@ -33,6 +34,7 @@ from vq.health import (
 )
 from vq.metrics import ssim_to_vmaf_approx
 from vq.probe import MediaInfo, VideoStreamInfo, parse_fraction, probe_video, select_sample_windows
+from vq.progress import ProgressReporter
 from vq.recommend import recommend_encoding
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
@@ -309,6 +311,114 @@ class SyntheticVideoIntegrationTests(unittest.TestCase):
         out_media = probe_video(out)
         self.assertGreater(out_media.size_bytes, 0)
         self.assertEqual(out_media.video.codec, "h264")
+
+    def test_collect_apply_targets_and_preflight(self) -> None:
+        root = os.path.join(self.dir, "tree")
+        sub = os.path.join(root, "nested")
+        os.makedirs(sub, exist_ok=True)
+
+        sample = os.path.join(self.dir, "sample.mp4")
+        f1 = os.path.join(root, "a.mp4")
+        f2 = os.path.join(sub, "b.MP4")
+        ignored_ext = os.path.join(sub, "c.mkv")
+        ignored_tmp = os.path.join(sub, ".videoquality.123.mp4")
+        for p in (sample, f1, f2, ignored_ext, ignored_tmp):
+            with open(p, "wb") as fh:
+                fh.write(b"dummy")
+
+        # Without -r, directory argument must fail
+        with self.assertRaises(ValueError):
+            collect_apply_targets(sample, [root], recursive=False)
+
+        # With -r, match extension case-insensitively and skip temp/other extensions
+        targets = collect_apply_targets(sample, [root], recursive=True)
+        self.assertEqual(targets, [f1, f2])
+
+        # Read-only target fails pre-flight BEFORE probing/analyzing sample
+        os.chmod(f2, 0o444)
+        try:
+            errs = preflight_check_writable(targets)
+            self.assertEqual(len(errs), 1)
+            self.assertIn("b.MP4", errs[0])
+
+            err_buf = io.StringIO()
+            with mock.patch("videoquality.probe_video") as mock_probe, mock.patch("sys.stderr", err_buf):
+                rc = videoquality.main(["videoquality", "-a", "-r", sample, root])
+            self.assertEqual(rc, 1)
+            mock_probe.assert_not_called()
+            self.assertIn("pre-flight writability check failed", err_buf.getvalue())
+        finally:
+            os.chmod(f2, 0o644)
+
+    def test_apply_recursive_atomic_and_progress(self) -> None:
+        batch_dir = os.path.join(self.dir, "batch")
+        sub_dir = os.path.join(batch_dir, "sub")
+        os.makedirs(sub_dir, exist_ok=True)
+
+        sample = os.path.join(self.dir, "sample_apply.mp4")
+        t1 = os.path.join(batch_dir, "clip1.mp4")
+        t2 = os.path.join(sub_dir, "clip2.MP4")
+        untouched = os.path.join(sub_dir, "other.mkv")
+
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=2",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16",
+            "-pix_fmt", "yuv420p", sample,
+        ])
+        for dst in (t1, t2):
+            with open(sample, "rb") as src_fh, open(dst, "wb") as dst_fh:
+                dst_fh.write(src_fh.read())
+        with open(untouched, "wb") as fh:
+            fh.write(b"untouched-mkv")
+
+        orig_ino1 = os.stat(t1).st_ino
+        out_buf = io.StringIO()
+        err_buf = io.StringIO()
+        with mock.patch("sys.stdout", out_buf), mock.patch("sys.stderr", err_buf):
+            rc = videoquality.main([
+                "videoquality", "-a", "-r", "--progress", "--json",
+                "--fast", "--samples", "2",
+                "-c", "h264", "--preset", "ultrafast", "--force",
+                sample, batch_dir,
+            ])
+
+        self.assertEqual(rc, 0, msg=err_buf.getvalue())
+        # JSON stdout must stay clean even with --progress
+        data = json.loads(out_buf.getvalue())
+        self.assertEqual(data["summary"]["total_files"], 2)
+        self.assertEqual(data["summary"]["encoded"], 2)
+        self.assertEqual(len(data["targets"]), 2)
+
+        # Progress bar + status messages emitted on stderr
+        stderr_text = err_buf.getvalue()
+        self.assertIn("[videoquality]", stderr_text)
+        self.assertIn("%", stderr_text)
+        self.assertIn("[#", stderr_text)
+
+        # Atomic replace produced a new inode and valid videos, with no leftover tmp files
+        self.assertNotEqual(os.stat(t1).st_ino, orig_ino1)
+        for dst in (t1, t2):
+            m = probe_video(dst)
+            self.assertGreater(m.size_bytes, 0)
+            self.assertEqual(m.video.codec, "h264")
+        with open(untouched, "rb") as fh:
+            self.assertEqual(fh.read(), b"untouched-mkv")
+        for root_dir, _, fnames in os.walk(batch_dir):
+            for fn in fnames:
+                self.assertFalse(fn.startswith(".videoquality."), f"leftover temp file: {root_dir}/{fn}")
+
+    def test_progress_reporter_formatting(self) -> None:
+        buf = io.StringIO()
+        rep = ProgressReporter(enabled=True, stream=buf, bar_width=10)
+        rep.status("hello")
+        rep.bar("work", 5, 10, "(half)")
+        rep.bar("work", 10, 10, "(done)")
+        rep.finish_bar("all done")
+        out = buf.getvalue()
+        self.assertIn("[videoquality] hello", out)
+        self.assertIn("[#####-----]  50% work (half)", out)
+        self.assertIn("[##########] 100% work (done)", out)
+        self.assertIn("[videoquality] all done", out)
 
 
 if __name__ == "__main__":

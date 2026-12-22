@@ -25,8 +25,11 @@ videoquality --json clip.mp4
 # Print only the ready-to-run ffmpeg command
 videoquality --ffmpeg-cmd -q compact -c av1 clip.mp4
 
-# Analyze and transcode directly
-videoquality clip.mp4 -o clip.optimized.mp4
+# Analyze and transcode directly with progress bar
+videoquality --progress clip.mp4 -o clip.optimized.mp4
+
+# Analyze one sample and atomically re-encode matching files recursively in place
+videoquality -a -r --progress sample.mp4 ./recordings/
 ```
 
 ### Key options
@@ -35,12 +38,22 @@ videoquality clip.mp4 -o clip.optimized.mp4
 - `-c, --codec {h265,h264,av1,vp9}` — target video codec (default: `h265`)
 - `--preset PRESET` — override encoder preset
 - `-o, --output FILE` — transcode directly to `FILE` (single input)
+- `-a, --apply` — analyze first `SAMPLE` file and atomically re-encode `FILES...` in place (checks all targets are writable before starting)
+- `-r, --recursive` — with `-a/--apply`, recurse into directories matching `SAMPLE`'s extension
+- `--progress` — show progress bar and status messages on stderr for all phases
+- `--verify` — verify transcoded output quality with VMAF/SSIM
+- `--no-purify` — disable adaptive source-defect purification filters
 - `--json` — output JSON report
 - `--ffmpeg-cmd` — output only the recommended `ffmpeg` command
 - `--fast` — skip trial-encode CRF calibration
 - `--samples N` / `--sample-duration SEC` — control timeline sampling
 - `--no-crop` — disable black-bar crop detection
 - `--force` / `--dry-run` — control transcoding behavior
+
+## Benchmarks
+
+Reproducible sample fetching and VMAF-NEG evaluation scripts live under
+`benchmark/` — see [`benchmark/README.md`](benchmark/README.md).
 
 ## Build and test
 

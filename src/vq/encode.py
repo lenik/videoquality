@@ -15,6 +15,7 @@ from typing import Any, TextIO
 from vq.analyze import AnalysisResult
 from vq.metrics import measure_perceptual_quality
 from vq.probe import MediaInfo
+from vq.progress import ProgressReporter
 from vq.recommend import Recommendation, _build_vf_chain, build_ffmpeg_args
 
 
@@ -45,6 +46,7 @@ def transcode_video(
     quiet: bool = False,
     verify: bool = False,
     vmaf_bin: str | None = None,
+    progress: ProgressReporter | None = None,
     progress_stream: TextIO = sys.stderr,
 ) -> EncodeResult:
     """Execute recommended ffmpeg transcode with live progress reporting."""
@@ -74,6 +76,9 @@ def transcode_video(
     cmd_str = shlex.join(cmd)
 
     if (rec.action == "keep" and not force) or dry_run:
+        if progress:
+            reason = "dry-run" if dry_run else "already optimal (keep)"
+            progress.status(f"Skipped {os.path.basename(output_path)} ({reason})")
         return EncodeResult(
             input_path=media.path,
             output_path=output_path,
@@ -94,6 +99,11 @@ def transcode_video(
     last_pct = -1
     total_us = int(media.duration * 1_000_000) if media.duration > 0 else 0
     is_tty = hasattr(progress_stream, "isatty") and progress_stream.isatty()
+    label = f"Encoding {os.path.basename(output_path)}"
+    use_reporter = progress is not None and progress.enabled
+
+    if use_reporter and progress is not None:
+        progress.bar(label, 0, max(1, total_us))
 
     with subprocess.Popen(
         run_cmd,
@@ -104,20 +114,33 @@ def transcode_video(
         assert proc.stdout is not None
         for line in proc.stdout:
             line = line.strip()
-            if line.startswith("out_time_us=") and total_us > 0 and not quiet:
+            if line.startswith("out_time_us=") and total_us > 0:
                 val_s = line.split("=", 1)[1]
                 if val_s.isdigit():
-                    pct = min(100, int((int(val_s) * 100) / total_us))
-                    if pct >= last_pct + 5 or (is_tty and pct != last_pct):
-                        last_pct = pct
-                        end = "\r" if is_tty else "\n"
-                        progress_stream.write(f"Encoding {os.path.basename(output_path)}: {pct:3d}%{end}")
-                        progress_stream.flush()
+                    cur_us = int(val_s)
+                    if use_reporter and progress is not None:
+                        progress.bar(
+                            label,
+                            cur_us,
+                            total_us,
+                            f"({cur_us / 1_000_000:.1f}/{media.duration:.1f}s)",
+                        )
+                    elif not quiet:
+                        pct = min(100, int((cur_us * 100) / total_us))
+                        if pct >= last_pct + 5 or (is_tty and pct != last_pct):
+                            last_pct = pct
+                            end = "\r" if is_tty else "\n"
+                            progress_stream.write(f"Encoding {os.path.basename(output_path)}: {pct:3d}%{end}")
+                            progress_stream.flush()
 
         stderr_text = proc.stderr.read() if proc.stderr is not None else ""
         ret = proc.wait()
 
-    if is_tty and not quiet and last_pct >= 0:
+    if use_reporter and progress is not None:
+        if ret == 0:
+            progress.bar(label, 1, 1)
+        progress.finish_bar()
+    elif is_tty and not quiet and last_pct >= 0:
         progress_stream.write("\n")
         progress_stream.flush()
 
@@ -135,6 +158,8 @@ def transcode_video(
     verified_score: float | None = None
     verified_metric: str | None = None
     if verify and os.path.isfile(output_path):
+        if use_reporter and progress is not None:
+            progress.status(f"Verifying perceptual quality of {os.path.basename(output_path)}...")
         crop_vf = rec.crop.ffmpeg_filter if rec.crop else None
         subsample = 3 if media.video.fps >= 48.0 else 2
         verified_score, verified_metric = measure_perceptual_quality(

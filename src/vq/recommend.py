@@ -17,6 +17,7 @@ from vq.analyze import AnalysisResult, CropBox, _even, pick_effective_resolution
 from vq.health import calibrate_target_vmaf
 from vq.metrics import measure_perceptual_quality
 from vq.probe import MediaInfo, select_sample_windows
+from vq.progress import ProgressReporter
 
 QUALITY_TIERS: dict[str, dict[str, float | int]] = {
     "high": {
@@ -573,6 +574,7 @@ def _convex_hull_calibrate(
     target_fps: float | None,
     pix_fmt: str,
     vmaf_bin: str | None = None,
+    progress: ProgressReporter | None = None,
 ) -> tuple[int, int, int, float | None, int | None, str | None]:
     """Run per-title convex-hull search over candidate resolutions and CRF values.
 
@@ -586,15 +588,24 @@ def _convex_hull_calibrate(
         trial_windows = [all_windows[0], all_windows[-1]]
 
     ref_fps = target_fps if target_fps is not None else media.video.fps
+    label = f"Calibrating {os.path.basename(media.path)}"
+    total_steps = len(candidates) + 1
+
+    if progress:
+        progress.bar(label, 0, total_steps, "(extracting lossless refs)")
 
     with tempfile.TemporaryDirectory(prefix="vq_hull_") as tmpdir:
         refs = _extract_lossless_refs(media, analysis.crop, purify_vf, target_fps, trial_windows, tmpdir)
         if not refs:
+            if progress:
+                progress.finish_bar()
             w, h = candidates[0]
             return (w, h, initial_crf, None, None, None)
 
         evaluated: list[tuple[int, int, int, float, int, str]] = []
-        for cand_w, cand_h in candidates:
+        for idx, (cand_w, cand_h) in enumerate(candidates, start=1):
+            if progress:
+                progress.bar(label, idx, total_steps, f"({cand_w}x{cand_h} target VMAF {target_vmaf:.1f})")
             c_crf, c_score, c_bps, c_metric = _search_crf_for_candidate(
                 refs,
                 active_w=analysis.active_width,
@@ -617,6 +628,8 @@ def _convex_hull_calibrate(
         passing = [e for e in evaluated if e[3] >= target_vmaf - 0.3]
         native = (analysis.active_width, analysis.active_height)
         if not passing and native not in candidates:
+            if progress:
+                progress.bar(label, total_steps, total_steps, f"(native {native[0]}x{native[1]})")
             c_crf, c_score, c_bps, c_metric = _search_crf_for_candidate(
                 refs,
                 active_w=analysis.active_width,
@@ -636,6 +649,10 @@ def _convex_hull_calibrate(
                 evaluated.append((native[0], native[1], c_crf, c_score, c_bps, c_metric))
                 if c_score >= target_vmaf - 0.3:
                     passing.append((native[0], native[1], c_crf, c_score, c_bps, c_metric))
+
+    if progress:
+        progress.bar(label, total_steps, total_steps, "(done)")
+        progress.finish_bar()
 
     if not evaluated:
         w, h = candidates[0]
@@ -662,6 +679,7 @@ def recommend_encoding(
     vmaf_bin: str | None = None,
     enable_vbv: bool = True,
     enable_purify: bool = True,
+    progress: ProgressReporter | None = None,
 ) -> Recommendation:
     """Compute optimal non-wasteful encoding parameters using health-calibrated VMAF convex hull."""
     if quality_tier not in QUALITY_TIERS:
@@ -729,6 +747,7 @@ def recommend_encoding(
             target_fps=target_fps,
             pix_fmt=pix_fmt,
             vmaf_bin=vmaf_bin,
+            progress=progress,
         )
         if trial_score is not None and est_video_bps is not None:
             trial_calibrated = True

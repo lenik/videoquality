@@ -15,6 +15,8 @@ videoquality - analyze actual video quality and recommend non-wasteful encoding 
 
 *videoquality* [_OPTION_]... _FILE_...
 
+*videoquality* *-a*|*--apply* [*-r*|*--recursive*] [_OPTION_]... _SAMPLE_ [_FILES_...]
+
 == Description
 
 *videoquality* inspects one or more video files using *ffprobe*(1), *ffmpeg*(1),
@@ -50,9 +52,24 @@ and can optionally transcode the file directly with *-o*.
 *-o, --output* _FILE_::
   Transcode directly to _FILE_ (requires a single input _FILE_).
 
+*-a, --apply*::
+  Analyze the first _SAMPLE_ video once and reuse its recommended encoding
+  parameters to re-encode all target _FILES_... in place. All target files and
+  their parent directories are verified writable before analysis or encoding
+  starts; each file is written to a sibling temporary file and atomically
+  renamed over the original.
+
+*-r, --recursive*::
+  With *-a*/*--apply*, recursively walk directory arguments and match regular
+  files sharing the same file extension (case-insensitive) as _SAMPLE_.
+
+*--progress*::
+  Display progress bars and status messages on stderr across analysis,
+  calibration, single-file encoding, and batch apply phases.
+
 *--verify*::
   Measure full-video VMAF (or SSIM fallback) of the transcoded output against
-  the source when used with *-o*.
+  the source when used with *-o* or *-a*.
 
 *--vmaf-bin* _PATH_::
   Path to standalone Netflix *vmaf* CLI binary (auto-detected if omitted;

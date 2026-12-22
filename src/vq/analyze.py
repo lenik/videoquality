@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 import math
+import os
 import re
 import subprocess
 from typing import Any
@@ -16,6 +17,7 @@ import numpy as np
 
 from vq.health import SourceHealth, analyze_source_health
 from vq.probe import MediaInfo, select_sample_windows
+from vq.progress import ProgressReporter
 
 STANDARD_HEIGHTS = (2160, 1440, 1080, 720, 540, 480, 360, 240)
 STANDARD_FPS = (5.0, 10.0, 12.0, 15.0, 20.0, 23.976, 24.0, 25.0, 29.97, 30.0, 48.0, 50.0, 59.94, 60.0, 120.0)
@@ -586,11 +588,16 @@ def analyze_video(
     enable_purify: bool = True,
     ssim_threshold: float = 0.988,
     p10_threshold: float = 0.955,
+    progress: ProgressReporter | None = None,
 ) -> AnalysisResult:
     """Run full spatial, temporal, crop, SI/TI, and noise analysis on a probed video."""
     orig_w = media.video.width
     orig_h = media.video.height
     windows = select_sample_windows(media.duration, num_samples, sample_duration)
+    label = f"Analyzing {os.path.basename(media.path)}"
+
+    if progress:
+        progress.bar(label, 0, 5, "(crop detection)")
 
     crop: CropBox | None = None
     if enable_crop and orig_w >= 160 and orig_h >= 120:
@@ -599,6 +606,9 @@ def analyze_video(
     active_w = crop.width if crop else orig_w
     active_h = crop.height if crop else orig_h
     crop_vf = crop.ffmpeg_filter if crop else None
+
+    if progress:
+        progress.bar(label, 1, 5, "(sampling luma frames)")
 
     # 1. Extract representative full-resolution luma frames for FFT, SSIM, SI & noise
     spatial_frames: list[np.ndarray] = []
@@ -613,6 +623,9 @@ def analyze_video(
             num_frames=1,
         )
         spatial_frames.extend(frames)
+
+    if progress:
+        progress.bar(label, 2, 5, "(FFT & round-trip SSIM)")
 
     fft_w, fft_h = estimate_fft_effective_resolution(spatial_frames)
     if fft_w == 0 or fft_h == 0:
@@ -631,6 +644,9 @@ def analyze_video(
     )
 
     si, spatial_complexity, noise_level = measure_spatial_and_noise(spatial_frames)
+
+    if progress:
+        progress.bar(label, 3, 5, "(FPS cadence & motion)")
 
     # 2. Extract low-res continuous clips for true FPS cadence & TI
     proxy_w = _even(min(active_w, 320), minimum=64)
@@ -656,6 +672,9 @@ def analyze_video(
         clips, media.video.fps
     )
 
+    if progress:
+        progress.bar(label, 4, 5, "(source health)")
+
     content_type = classify_content(si, ti, noise_level, dup_ratio)
     health = analyze_source_health(
         spatial_frames,
@@ -663,6 +682,10 @@ def analyze_video(
         noise_level,
         enable_purify=enable_purify,
     )
+
+    if progress:
+        progress.bar(label, 5, 5, f"(health {health.health_score:.0f}/100)")
+        progress.finish_bar()
 
     return AnalysisResult(
         source_width=orig_w,

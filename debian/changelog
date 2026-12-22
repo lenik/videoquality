@@ -12,6 +12,10 @@ videoquality (0.1.0) unstable; urgency=medium
     8x8 DCT blockiness & ringing, fake capacity, 8-bit color banding), adaptive
     Reference Purification (deblock/hqdn3d/gradfun), automatic 10-bit promotion
     for banded/noisy sources, health-calibrated VMAF-NEG targets, and --no-purify.
+  * Add batch in-place apply mode (-a/--apply, -r/--recursive) reusing sample
+    analysis across matching files with pre-flight writability validation and
+    atomic sibling temp-file replacement, plus universal --progress bars and
+    reproducible VMAF benchmark scripts under benchmark/.
   * Update Meson build, Debian dependencies (ffmpeg, python3-numpy), manpage,
     bash completion, and unit/integration tests.
 
