@@ -70,6 +70,10 @@ def transcode_video(
         vf=vf,
         audio_action=rec.audio_action,
         audio_bitrate=rec.audio_bitrate,
+        audio_channels=rec.audio_channels,
+        audio_sample_rate=rec.audio_sample_rate,
+        audio_af=rec.audio_af,
+        audio_application=rec.audio_application,
         maxrate=rec.maxrate,
         bufsize=rec.bufsize,
     )

@@ -36,6 +36,8 @@ videoquality -a -r --progress sample.mp4 ./recordings/
 
 - `-q, --quality {high,balanced,compact}` — target quality tier (default: `balanced`)
 - `-c, --codec {h265,h264,av1,vp9}` — target video codec (default: `h265`)
+- `--audio-codec {auto,opus,aac,mp3,flac,copy}` — target audio codec for recreated video audio (default: `auto`)
+- `--no-audio-analyze` — skip audio signal analysis and use fast metadata heuristic
 - `--preset PRESET` — override encoder preset
 - `-o, --output FILE` — transcode directly to `FILE` (single input)
 - `-a, --apply` — analyze first `SAMPLE` file and atomically re-encode `FILES...` in place (checks all targets are writable before starting)
@@ -49,6 +51,23 @@ videoquality -a -r --progress sample.mp4 ./recordings/
 - `--samples N` / `--sample-duration SEC` — control timeline sampling
 - `--no-crop` — disable black-bar crop detection
 - `--force` / `--dry-run` — control transcoding behavior
+
+## Standalone `audioquality` CLI
+
+`audioquality` analyzes standalone audio files or audio tracks inside video files using Welch PSD spectral roll-off, channel correlation / dual-mono / silent-channel detection, dynamics, and content classification (`silence`, `speech`, `ambient`, `music`, `complex_music`) to automatically pick optimal codec, sample rate, channels, and bitrate without wasting bytes.
+
+```bash
+# Analyze an audio file or a video's audio track
+audioquality recording.wav
+audioquality -s 0 movie.mp4
+
+# Transcode directly to optimal Opus (or remux video with -c:v copy if output is .mp4/.mkv/.webm)
+audioquality recording.wav -o recording.opus
+audioquality movie.mp4 -o movie_optimized.mp4
+
+# Batch atomic in-place apply
+audioquality -a -r --progress sample.wav ./recordings/
+```
 
 ## Benchmarks
 

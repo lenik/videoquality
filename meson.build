@@ -70,6 +70,22 @@ eval_vmaf_exe = custom_target(
     install_dir: bindir,
 )
 
+audioquality_exe = custom_target(
+    'audioquality',
+    input: 'src/audioquality.py',
+    output: 'audioquality',
+    command: [
+        py,
+        '-c',
+        'import os, shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2]); os.chmod(sys.argv[2], 0o755)',
+        '@INPUT@',
+        '@OUTPUT@',
+    ],
+    build_by_default: true,
+    install: true,
+    install_dir: bindir,
+)
+
 vq_sources = [
     'src/vq/__init__.py',
     'src/vq/fmt.py',
@@ -77,6 +93,11 @@ vq_sources = [
     'src/vq/health.py',
     'src/vq/spatial.py',
     'src/vq/analyze.py',
+    'src/vq/audio_probe.py',
+    'src/vq/audio_analyze.py',
+    'src/vq/audio_recommend.py',
+    'src/vq/audio_encode.py',
+    'src/vq/audio_report.py',
     'src/vq/metrics.py',
     'src/vq/progress.py',
     'src/vq/hull.py',
@@ -124,6 +145,12 @@ install_data(
 )
 
 install_data(
+    'audioquality.bash',
+    install_dir: datadir / 'bash-completion' / 'completions',
+    rename: 'audioquality',
+)
+
+install_data(
     [
         'LICENSE',
         'README.md',
@@ -157,6 +184,16 @@ custom_target(
     'eval-vmaf-man',
     input: 'man/eval-vmaf.adoc',
     output: 'eval-vmaf.1',
+    command: man_asciidoctor_cmd,
+    build_by_default: true,
+    install: true,
+    install_dir: mandir / 'man1',
+)
+
+custom_target(
+    'audioquality-man',
+    input: 'man/audioquality.adoc',
+    output: 'audioquality.1',
     command: man_asciidoctor_cmd,
     build_by_default: true,
     install: true,
@@ -208,10 +245,13 @@ run_target(
             mandir="@3@"
             mkdir -p "$bindir" "$datadir/bash-completion/completions" "$mandir/man1"
             sudo ln -sfn "@BUILD_ROOT@/videoquality" "$bindir/videoquality"
+            sudo ln -sfn "@BUILD_ROOT@/audioquality" "$bindir/audioquality"
             sudo ln -sfn "@BUILD_ROOT@/eval-vmaf" "$bindir/eval-vmaf"
             sudo ln -sfn "@BUILD_ROOT@/videoquality.1" "$mandir/man1/videoquality.1"
+            sudo ln -sfn "@BUILD_ROOT@/audioquality.1" "$mandir/man1/audioquality.1"
             sudo ln -sfn "@BUILD_ROOT@/eval-vmaf.1" "$mandir/man1/eval-vmaf.1"
             sudo ln -sfn "@SOURCE_ROOT@/videoquality.bash" "$datadir/bash-completion/completions/videoquality"
+            sudo ln -sfn "@SOURCE_ROOT@/audioquality.bash" "$datadir/bash-completion/completions/audioquality"
             sudo ln -sfn "@SOURCE_ROOT@/eval-vmaf.bash" "$datadir/bash-completion/completions/eval-vmaf"
             printf "Symlinks installed under %s\n" "$prefix"
         '''.format(get_option('prefix'), bindir, datadir, mandir),
@@ -227,7 +267,7 @@ run_target(
             bindir="@1@"
             datadir="@2@"
             mandir="@3@"
-            for p in "$bindir/videoquality" "$bindir/eval-vmaf" "$mandir/man1/videoquality.1" "$mandir/man1/eval-vmaf.1" "$datadir/bash-completion/completions/videoquality" "$datadir/bash-completion/completions/eval-vmaf"
+            for p in "$bindir/videoquality" "$bindir/audioquality" "$bindir/eval-vmaf" "$mandir/man1/videoquality.1" "$mandir/man1/audioquality.1" "$mandir/man1/eval-vmaf.1" "$datadir/bash-completion/completions/videoquality" "$datadir/bash-completion/completions/audioquality" "$datadir/bash-completion/completions/eval-vmaf"
             do
                 if [ -L "$p" ]; then
                     sudo rm -f "$p"

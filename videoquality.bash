@@ -14,6 +14,10 @@ _videoquality()
 			COMPREPLY=($(compgen -W 'h265 h264 av1 vp9' -- "$cur"))
 			return
 			;;
+		--audio-codec)
+			COMPREPLY=($(compgen -W 'auto opus aac mp3 flac copy' -- "$cur"))
+			return
+			;;
 		-o|--output|--vmaf-bin)
 			_filedir
 			return
@@ -21,7 +25,7 @@ _videoquality()
 	esac
 
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --preset --output -o --apply -a --recursive -r --progress --verify --vmaf-bin --no-vbv --no-purify --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --audio-codec --no-audio-analyze --preset --output -o --apply -a --recursive -r --progress --verify --vmaf-bin --no-vbv --no-purify --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
 		return
 	fi
 

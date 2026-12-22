@@ -6,6 +6,10 @@
 from __future__ import annotations
 
 from vq.analyze import AnalysisResult, CropBox, analyze_video
+from vq.audio_analyze import AudioAnalysisResult, AudioHealth, analyze_audio, analyze_audio_pcm
+from vq.audio_encode import AudioEncodeResult, transcode_audio, transcode_audio_inplace_atomic
+from vq.audio_probe import AudioMediaInfo, AudioTrackInfo, probe_audio
+from vq.audio_recommend import AudioRecommendation, recommend_audio_encoding
 from vq.batch import collect_apply_targets, preflight_check_writable, transcode_inplace_atomic
 from vq.encode import EncodeResult, transcode_video
 from vq.health import SourceHealth, analyze_source_health, calibrate_target_vmaf
@@ -16,7 +20,13 @@ from vq.recommend import Recommendation, recommend_encoding
 
 __all__ = [
     "AnalysisResult",
+    "AudioAnalysisResult",
+    "AudioEncodeResult",
+    "AudioHealth",
+    "AudioMediaInfo",
+    "AudioRecommendation",
     "AudioStreamInfo",
+    "AudioTrackInfo",
     "CropBox",
     "EncodeResult",
     "MediaInfo",
@@ -24,6 +34,8 @@ __all__ = [
     "Recommendation",
     "SourceHealth",
     "VideoStreamInfo",
+    "analyze_audio",
+    "analyze_audio_pcm",
     "analyze_source_health",
     "analyze_video",
     "calibrate_target_vmaf",
@@ -31,8 +43,12 @@ __all__ = [
     "detect_metric_backend",
     "measure_perceptual_quality",
     "preflight_check_writable",
+    "probe_audio",
     "probe_video",
+    "recommend_audio_encoding",
     "recommend_encoding",
+    "transcode_audio",
+    "transcode_audio_inplace_atomic",
     "transcode_inplace_atomic",
     "transcode_video",
 ]

@@ -1,0 +1,134 @@
+= audioquality(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: User Commands
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Name
+
+audioquality - analyze actual audio quality and recommend non-wasteful encoding parameters
+
+== Synopsis
+
+*audioquality* [_OPTION_]... _FILE_...
+
+*audioquality* *-a* [*-r*] [_OPTION_]... _SAMPLE_ [_TARGET_...]
+
+== Description
+
+*audioquality* inspects standalone audio files or audio tracks embedded inside
+video containers using *ffprobe*, *ffmpeg*, and NumPy to measure actual audio
+content and eliminate wasted bytes without degrading perceptual quality.
+
+It measures:
+
+* *Effective spectral bandwidth and sample rate* via Welch-averaged FFT power
+  spectral density (detecting oversampled files and sharp low-pass brickwall
+  cutoffs such as MP3-transcoded lossless files).
+* *True channel count and spatial redundancy* (detecting fake stereo / dual-mono,
+  one silent channel, and silent surround channels in 5.1/7.1 tracks).
+* *Dynamics and content type* (RMS, peak, crest factor, dynamic range, active
+  ratio, spectral centroid/flatness) to classify audio as *silence*, *speech*,
+  *ambient*, *music*, or *complex_music*.
+* *Audio source health* (clipping, DC offset, noise floor, padded 24-bit PCM,
+  and fake capacity).
+
+Based on these measurements, *audioquality* automatically determines the target
+codec, sample rate, channel count, bitrate, and audio filters, with a
+keep-vs-reencode guard to avoid unnecessary generation loss. It can also be
+invoked automatically by *videoquality*(1) to recreate video audio tracks.
+
+== Options
+
+*-q, --quality* _TIER_::
+  Target quality tier: *high*, *balanced* (default), or *compact*.
+
+*-c, --codec* _CODEC_::
+  Target audio codec: *auto* (default), *opus*, *aac*, *mp3*, or *flac*.
+  In *auto* mode, selects the most efficient codec compatible with the output
+  container (defaulting to *opus* for standalone audio, *aac* for MP4/M4A).
+
+*-s, --stream* _INDEX_::
+  Select which audio stream to analyze in multi-track or video files (0-based
+  audio stream index).
+
+*-o, --output* _FILE_::
+  Transcode directly to _FILE_ (single input file only). If the input is a
+  video file and _FILE_ has a video container extension (e.g. `.mp4`, `.mkv`,
+  `.webm`), the video stream is copied (`-c:v copy`) while the audio track is
+  recreated.
+
+*-a, --apply*::
+  Analyze the first _SAMPLE_ file and re-encode _TARGET_... in place atomically
+  using sibling temporary files after a pre-flight writability check.
+
+*-r, --recursive*::
+  With *-a*/*--apply*, recurse into directories matching _SAMPLE_'s extension.
+
+*--progress*::
+  Show progress bar and status messages on stderr.
+
+*--json*::
+  Output a machine-readable JSON report.
+
+*--ffmpeg-cmd*::
+  Print only the recommended *ffmpeg* command.
+
+*--samples* _N_::
+  Number of sample windows across the timeline (default: 5).
+
+*--sample-duration* _SEC_::
+  Duration in seconds of each sample window (default: 4.0).
+
+*--force*::
+  Transcode even when the source audio is already optimal (*keep*).
+
+*--dry-run*::
+  Show the transcode command without executing *ffmpeg*.
+
+*-v, --verbose*::
+  Repeat for more verbose logging (`-v` phases and spectral details, `-vv`
+  extra details, `-vvv` full *ffmpeg*/*ffprobe* command trace).
+
+*--quiet*::
+  Suppress progress and informational messages.
+
+*--version*::
+  Output version information and exit.
+
+== Examples
+
+Analyze an audio file or a video's audio track:
+
+....
+audioquality recording.wav
+audioquality -s 0 movie.mp4
+....
+
+Transcode a bloated dual-mono 96 kHz WAV directly to compact Opus:
+
+....
+audioquality -q balanced recording.wav -o recording.opus
+....
+
+Recreate only the audio track inside a video while stream-copying video:
+
+....
+audioquality movie.mp4 -o movie_optimized.mp4
+....
+
+== See Also
+
+*videoquality*(1), *eval-vmaf*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Author
+
+Written by {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year} {project-author}.
+License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>.

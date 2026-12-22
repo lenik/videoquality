@@ -52,11 +52,14 @@ meson install -C build --destdir=%{buildroot}
 
 %files
 %{_bindir}/videoquality
+%{_bindir}/audioquality
 %{_bindir}/eval-vmaf
 %{_datadir}/videoquality/
 %{_datadir}/bash-completion/completions/videoquality
+%{_datadir}/bash-completion/completions/audioquality
 %{_datadir}/bash-completion/completions/eval-vmaf
 %{_mandir}/man1/videoquality.1*
+%{_mandir}/man1/audioquality.1*
 %{_mandir}/man1/eval-vmaf.1*
 %{_mandir}/*/man1/videoquality.1*
 %{_mandir}/*/man1/eval-vmaf.1*

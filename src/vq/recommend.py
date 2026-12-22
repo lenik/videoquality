@@ -12,6 +12,9 @@ import shlex
 from typing import Any
 
 from vq.analyze import AnalysisResult, CropBox, pick_effective_resolution
+from vq.audio_analyze import AudioAnalysisResult, analyze_audio
+from vq.audio_probe import probe_audio
+from vq.audio_recommend import AudioRecommendation, recommend_audio_encoding
 from vq.health import calibrate_target_vmaf
 from vq.hull import (
     CODEC_SPECS,
@@ -67,7 +70,7 @@ class Recommendation:
     fps: float | None  # None means preserve source fps
     maxrate: int | None
     bufsize: int | None
-    audio_action: str  # "copy", "aac", "libopus", "none"
+    audio_action: str  # "copy", "aac", "libopus", "libmp3lame", "flac", "none"
     audio_bitrate: int
     estimated_video_bitrate: int
     estimated_total_bitrate: int
@@ -78,10 +81,20 @@ class Recommendation:
     trial_metric: str | None  # "vmaf_neg" or "ssim_approx"
     reasons: list[str]
     ffmpeg_cmd: str
+    audio_channels: int | None = None
+    audio_sample_rate: int | None = None
+    audio_af: str | None = None
+    audio_application: str | None = None
+    audio_analysis: AudioAnalysisResult | None = None
+    audio_recommendation: AudioRecommendation | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["crop"] = self.crop.to_dict() if self.crop else None
+        data["audio_analysis"] = self.audio_analysis.to_dict() if self.audio_analysis else None
+        data["audio_recommendation"] = (
+            self.audio_recommendation.to_dict() if self.audio_recommendation else None
+        )
         return data
 
 
@@ -166,6 +179,8 @@ def recommend_encoding(
     vmaf_bin: str | None = None,
     enable_vbv: bool = True,
     enable_purify: bool = True,
+    audio_codec: str = "auto",
+    analyze_audio_track: bool = True,
     progress: ProgressReporter | None = None,
 ) -> Recommendation:
     """Compute optimal non-wasteful encoding parameters using health-calibrated VMAF convex hull."""
@@ -257,7 +272,51 @@ def recommend_encoding(
         )
 
     maxrate, bufsize = _compute_vbv(est_video_bps, codec, enable_vbv)
-    audio_action, audio_bps = _choose_audio(media, codec)
+
+    audio_channels: int | None = None
+    audio_sample_rate: int | None = None
+    audio_af: str | None = None
+    audio_application: str | None = None
+    audio_analysis: AudioAnalysisResult | None = None
+    audio_rec: AudioRecommendation | None = None
+
+    if media.audio is None:
+        audio_action, audio_bps = ("none", 0)
+    elif audio_codec == "copy":
+        audio_action, audio_bps = ("copy", media.audio.bitrate)
+    elif analyze_audio_track and os.path.isfile(media.path):
+        try:
+            a_media = probe_audio(media.path, progress=progress)
+            a_samples = max(2, min(5, analysis.samples_used))
+            audio_analysis = analyze_audio(
+                a_media,
+                num_samples=a_samples,
+                sample_duration=3.0,
+                progress=progress,
+            )
+            audio_rec = recommend_audio_encoding(
+                a_media,
+                audio_analysis,
+                quality_tier=quality_tier,
+                codec=audio_codec,
+                output_path=output_path,
+                video_codec=codec,
+            )
+            if audio_rec.action == "keep":
+                audio_action = "copy"
+                audio_bps = audio_rec.estimated_bitrate
+            else:
+                audio_action = audio_rec.encoder
+                audio_bps = audio_rec.bitrate if audio_rec.bitrate > 0 else audio_rec.estimated_bitrate
+                audio_channels = audio_rec.channels
+                audio_sample_rate = audio_rec.sample_rate
+                audio_af = audio_rec.af
+                audio_application = audio_rec.application
+        except Exception:
+            audio_action, audio_bps = _choose_audio(media, codec)
+    else:
+        audio_action, audio_bps = _choose_audio(media, codec)
+
     est_total_bps = est_video_bps + audio_bps
 
     if media.duration > 0:
@@ -305,6 +364,11 @@ def recommend_encoding(
             f"({analysis.duplicate_ratio * 100:.0f}% duplicate frames)"
         )
 
+    if audio_rec is not None and audio_rec.action == "reencode":
+        for a_reason in audio_rec.reasons:
+            if not a_reason.startswith("Estimated audio size reduction"):
+                reasons.append(f"Audio: {a_reason}")
+
     if savings_pct >= 10.0:
         reasons.append(f"Estimated size reduction: {savings_pct:.1f}%")
 
@@ -336,6 +400,10 @@ def recommend_encoding(
         vf=vf,
         audio_action=audio_action,
         audio_bitrate=audio_bps,
+        audio_channels=audio_channels,
+        audio_sample_rate=audio_sample_rate,
+        audio_af=audio_af,
+        audio_application=audio_application,
         maxrate=maxrate,
         bufsize=bufsize,
     )
@@ -369,6 +437,12 @@ def recommend_encoding(
         trial_metric=trial_metric,
         reasons=reasons,
         ffmpeg_cmd=shlex.join(ff_args),
+        audio_channels=audio_channels,
+        audio_sample_rate=audio_sample_rate,
+        audio_af=audio_af,
+        audio_application=audio_application,
+        audio_analysis=audio_analysis,
+        audio_recommendation=audio_rec,
     )
 
 

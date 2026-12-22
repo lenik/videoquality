@@ -17,6 +17,13 @@ videoquality (0.1.1) unstable; urgency=medium
     (--compare/--ref direct VMAF-NEG scoring and end-to-end auto-temp
     benchmarking), bash completion, localized L1 manpages, and RPM/Meson
     packaging (including installed VERSION file).
+  * Add audioquality standalone CLI and audio DSP analysis engine
+    (src/audioquality.py + src/vq/audio_*.py): Welch PSD spectral bandwidth &
+    effective sample rate, dual-mono/silent-channel/fake-surround redundancy
+    detection, dynamics/content classification, audio health scoring, keep-vs-
+    reencode recommendation, direct transcode/remux (-o) and atomic batch
+    apply (-a/-r); integrate into videoquality (--audio-codec,
+    --no-audio-analyze) to recreate video audio channels automatically.
 
   * Align detected crop dimensions downward to multiples of 8 (with symmetric
     even x/y offsets for yuv420p chroma alignment) to prevent green edges or

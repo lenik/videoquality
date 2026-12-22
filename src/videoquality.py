@@ -93,6 +93,17 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("target video codec: h265, h264, av1, vp9 (default: h265)"),
     )
     parser.add_argument(
+        "--audio-codec",
+        choices=("auto", "opus", "aac", "mp3", "flac", "copy"),
+        default="auto",
+        help=_("target audio codec: auto, opus, aac, mp3, flac, copy (default: auto)"),
+    )
+    parser.add_argument(
+        "--no-audio-analyze",
+        action="store_true",
+        help=_("disable audio signal analysis (use fast metadata heuristic for audio)"),
+    )
+    parser.add_argument(
         "--preset",
         default=None,
         help=_("override encoder speed preset (e.g. medium, slow, 6)"),
@@ -255,6 +266,8 @@ def _run_apply_mode(
             vmaf_bin=args.vmaf_bin,
             enable_vbv=not args.no_vbv,
             enable_purify=not args.no_purify,
+            audio_codec=args.audio_codec,
+            analyze_audio_track=not args.no_audio_analyze,
             progress=progress,
         )
     except Exception as exc:
@@ -431,6 +444,8 @@ def main(argv: list[str]) -> int:
                 vmaf_bin=args.vmaf_bin,
                 enable_vbv=not args.no_vbv,
                 enable_purify=not args.no_purify,
+                audio_codec=args.audio_codec,
+                analyze_audio_track=not args.no_audio_analyze,
                 progress=progress,
             )
 

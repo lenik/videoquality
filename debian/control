@@ -14,9 +14,11 @@ Depends:
     python3,
     python3-numpy,
     ${misc:Depends}
-Description: Analyze actual video quality and recommend optimal encoding settings
- videoquality inspects video files using ffprobe, ffmpeg, and NumPy to measure
- effective resolution (2D FFT spectral roll-off and round-trip SSIM), true
- unique frame rate (duplicate-frame cadence), black-bar crop area, and spatial
- or temporal complexity. It recommends non-wasteful encoding parameters and can
- optionally transcode videos directly.
+Description: Analyze actual video and audio quality and recommend optimal encoding settings
+ videoquality inspects video and audio files using ffprobe, ffmpeg, and NumPy to
+ measure effective resolution (2D FFT spectral roll-off and round-trip SSIM),
+ true unique frame rate (duplicate-frame cadence), black-bar crop area, spatial
+ and temporal complexity, and actual audio quality (spectral bandwidth, effective
+ sample rate, dual-mono/silent-channel redundancy, dynamics, and content type).
+ It provides videoquality, audioquality, and eval-vmaf CLIs to recommend or apply
+ non-wasteful encoding parameters directly.

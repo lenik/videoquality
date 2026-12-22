@@ -137,6 +137,10 @@ def build_ffmpeg_args(
     vf: str | None,
     audio_action: str,
     audio_bitrate: int,
+    audio_channels: int | None = None,
+    audio_sample_rate: int | None = None,
+    audio_af: str | None = None,
+    audio_application: str | None = None,
     maxrate: int | None = None,
     bufsize: int | None = None,
 ) -> list[str]:
@@ -160,10 +164,18 @@ def build_ffmpeg_args(
         cmd.append("-an")
     elif audio_action == "copy":
         cmd.extend(["-c:a", "copy"])
-    elif audio_action == "aac":
-        cmd.extend(["-c:a", "aac", "-b:a", f"{audio_bitrate // 1000}k"])
-    elif audio_action == "libopus":
-        cmd.extend(["-c:a", "libopus", "-b:a", f"{audio_bitrate // 1000}k"])
+    elif audio_action in ("aac", "libopus", "libmp3lame", "flac"):
+        if audio_af:
+            cmd.extend(["-af", audio_af])
+        cmd.extend(["-c:a", audio_action])
+        if audio_action == "libopus" and audio_application:
+            cmd.extend(["-application", audio_application])
+        if audio_action != "flac" and audio_bitrate > 0:
+            cmd.extend(["-b:a", f"{audio_bitrate // 1000}k"])
+        if audio_channels is not None and audio_channels > 0:
+            cmd.extend(["-ac", str(audio_channels)])
+        if audio_sample_rate is not None and audio_sample_rate > 0:
+            cmd.extend(["-ar", str(audio_sample_rate)])
 
     if output_path.lower().endswith(".mp4"):
         cmd.extend(["-movflags", "+faststart"])

@@ -42,14 +42,33 @@ def format_report(
     )
     if media.audio:
         a = media.audio
-        lines.append(
-            _("Audio:    {codec} {ch}ch {sr} Hz | {br}").format(
-                codec=a.codec,
-                ch=a.channels,
-                sr=a.sample_rate,
-                br=format_bitrate(a.bitrate),
+        if rec.audio_analysis is not None:
+            aa = rec.audio_analysis
+            lines.append(
+                _(
+                    "Audio:    {codec} {ch}ch {sr} Hz | {br} | "
+                    "effective {ech}ch ({mode}) ~{bw} Hz -> {esr} Hz ({actype})"
+                ).format(
+                    codec=a.codec,
+                    ch=a.channels,
+                    sr=a.sample_rate,
+                    br=format_bitrate(a.bitrate),
+                    ech=aa.effective_channels,
+                    mode=aa.channel_mode,
+                    bw=aa.effective_bandwidth_hz,
+                    esr=aa.effective_sample_rate,
+                    actype=aa.content_type,
+                )
             )
-        )
+        else:
+            lines.append(
+                _("Audio:    {codec} {ch}ch {sr} Hz | {br}").format(
+                    codec=a.codec,
+                    ch=a.channels,
+                    sr=a.sample_rate,
+                    br=format_bitrate(a.bitrate),
+                )
+            )
 
     crop_desc = (
         f"{analysis.crop.ffmpeg_filter} ({analysis.active_width}x{analysis.active_height})"
@@ -123,13 +142,24 @@ def format_report(
         )
     )
     vbv_note = f" (maxrate {format_bitrate(rec.maxrate)})" if rec.maxrate else ""
+    if rec.audio_action in ("copy", "none"):
+        audio_summary = rec.audio_action
+    else:
+        a_parts = [rec.audio_action]
+        if rec.audio_action != "flac" and rec.audio_bitrate > 0:
+            a_parts.append(f"{rec.audio_bitrate // 1000}k")
+        if rec.audio_channels:
+            a_parts.append(f"{rec.audio_channels}ch")
+        if rec.audio_sample_rate:
+            a_parts.append(f"{rec.audio_sample_rate}Hz")
+        audio_summary = " ".join(a_parts)
     lines.append(
         _("Estimate: {br}{vbv} (~{size}, {sav:+.1f}% vs source) | audio: {audio}").format(
             br=format_bitrate(rec.estimated_total_bitrate),
             vbv=vbv_note,
             size=format_bytes(rec.estimated_size_bytes),
             sav=-rec.savings_percent,
-            audio=rec.audio_action if rec.audio_action in ("copy", "none") else f"{rec.audio_action} {rec.audio_bitrate // 1000}k",
+            audio=audio_summary,
         )
     )
     for reason in rec.reasons:
