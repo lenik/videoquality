@@ -67,6 +67,7 @@ commons_mod = custom_target(
 vq_sources = [
     'src/vq/__init__.py',
     'src/vq/probe.py',
+    'src/vq/health.py',
     'src/vq/analyze.py',
     'src/vq/metrics.py',
     'src/vq/recommend.py',

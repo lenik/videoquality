@@ -55,6 +55,7 @@ def transcode_video(
         rec.width,
         rec.height,
         rec.fps,
+        purify_vf=rec.purify_vf,
     )
     cmd = build_ffmpeg_args(
         media.path,
@@ -143,6 +144,7 @@ def transcode_video(
             analysis.active_height,
             media.video.fps,
             crop_vf=crop_vf,
+            purify_vf=rec.purify_vf,
             align_fps=(rec.fps is not None),
             vmaf_bin=vmaf_bin,
             subsample=subsample,

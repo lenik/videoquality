@@ -8,6 +8,10 @@ videoquality (0.1.0) unstable; urgency=medium
     style 8x8 block duplicate-frame cadence detection, VBV maxrate/bufsize caps,
     keep-vs-reencode & anti-bloat guards, JSON/ffmpeg-cmd output, and optional
     built-in transcoding (-o/--output with --verify).
+  * Add 4-class reference-free source health analysis (temporal instability,
+    8x8 DCT blockiness & ringing, fake capacity, 8-bit color banding), adaptive
+    Reference Purification (deblock/hqdn3d/gradfun), automatic 10-bit promotion
+    for banded/noisy sources, health-calibrated VMAF-NEG targets, and --no-purify.
   * Update Meson build, Debian dependencies (ffmpeg, python3-numpy), manpage,
     bash completion, and unit/integration tests.
 

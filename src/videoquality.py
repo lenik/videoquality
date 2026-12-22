@@ -152,6 +152,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("disable black-bar crop detection"),
     )
     parser.add_argument(
+        "--no-purify",
+        action="store_true",
+        help=_("disable adaptive defect purification filters (deblock/hqdn3d/gradfun)"),
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help=_("transcode even when the source is already optimal"),
@@ -238,6 +243,22 @@ def format_report(
             no=analysis.noise_level,
         )
     )
+    if analysis.health is not None:
+        h = analysis.health
+        purify_desc = h.purify_vf if h.purify_vf else _("none")
+        lines.append(
+            _(
+                "Health:   {q:.0f}/100 | blockiness {blk:.0f} | ringing {rng:.0f} | "
+                "flicker/snow {tmp:.0f} | banding {bnd:.0f} | purify: {pf}"
+            ).format(
+                q=h.health_score,
+                blk=h.blockiness,
+                rng=h.ringing,
+                tmp=h.temporal_instability,
+                bnd=h.banding_score,
+                pf=purify_desc,
+            )
+        )
 
     if verbose > 0 and analysis.roundtrip_ssim:
         ssim_str = ", ".join(
@@ -248,19 +269,20 @@ def format_report(
 
     fps_str = f"{rec.fps:.2f} fps" if rec.fps is not None else _("keep ({fps:.2f} fps)").format(fps=v.fps)
     if rec.trial_calibrated and rec.trial_score is not None:
-        m_label = "VMAF" if rec.trial_metric == "vmaf" else "SSIM-est"
+        m_label = "VMAF-NEG" if rec.trial_metric == "vmaf_neg" else "SSIM-est"
         cal_note = f" (trial {m_label} {rec.trial_score:.2f} / target {rec.target_vmaf:.1f})"
     else:
         cal_note = _(" (heuristic)")
 
     lines.append(
-        _("Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} preset={preset} crf={crf}{cal}").format(
+        _("Action:   {action} [{tier}] -> {w}x{h} @ {fps} | {enc} ({pix}) preset={preset} crf={crf}{cal}").format(
             action=rec.action.upper(),
             tier=rec.quality_tier,
             w=rec.width,
             h=rec.height,
             fps=fps_str,
             enc=rec.encoder,
+            pix=rec.pix_fmt,
             preset=rec.preset,
             crf=rec.crf,
             cal=cal_note,
@@ -290,7 +312,7 @@ def format_report(
         else:
             ver_note = ""
             if encode_res.verified_score is not None:
-                m_lbl = "VMAF" if encode_res.verified_metric == "vmaf" else "SSIM-est"
+                m_lbl = "VMAF-NEG" if encode_res.verified_metric == "vmaf_neg" else "SSIM-est"
                 ver_note = f", verified {m_lbl} {encode_res.verified_score:.2f}"
             lines.append(
                 _("Encoded:  {path} ({size}, {sav:.1f}% saved{ver})").format(
@@ -333,6 +355,7 @@ def main(argv: list[str]) -> int:
                 num_samples=args.samples,
                 sample_duration=args.sample_duration,
                 enable_crop=not args.no_crop,
+                enable_purify=not args.no_purify,
                 ssim_threshold=float(tier["res_ssim"]),
                 p10_threshold=float(tier["p10_ssim"]),
             )
@@ -347,6 +370,7 @@ def main(argv: list[str]) -> int:
                 min_vmaf=args.min_vmaf,
                 vmaf_bin=args.vmaf_bin,
                 enable_vbv=not args.no_vbv,
+                enable_purify=not args.no_purify,
             )
 
             encode_res: EncodeResult | None = None

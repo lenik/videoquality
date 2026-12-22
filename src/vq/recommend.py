@@ -14,6 +14,7 @@ import tempfile
 from typing import Any
 
 from vq.analyze import AnalysisResult, CropBox, _even, pick_effective_resolution
+from vq.health import calibrate_target_vmaf
 from vq.metrics import measure_perceptual_quality
 from vq.probe import MediaInfo, select_sample_windows
 
@@ -93,13 +94,16 @@ CODEC_SPECS: dict[str, dict[str, Any]] = {
 class Recommendation:
     action: str  # "reencode" or "keep"
     quality_tier: str
+    base_vmaf: float
     target_vmaf: float
+    source_health: float
     codec: str
     encoder: str
     preset: str
     crf: int
     pix_fmt: str
     crop: CropBox | None
+    purify_vf: str | None
     width: int
     height: int
     fps: float | None  # None means preserve source fps
@@ -113,7 +117,7 @@ class Recommendation:
     savings_percent: float
     trial_calibrated: bool
     trial_score: float | None
-    trial_metric: str | None  # "vmaf" or "ssim_approx"
+    trial_metric: str | None  # "vmaf_neg" or "ssim_approx"
     reasons: list[str]
     ffmpeg_cmd: str
 
@@ -130,10 +134,24 @@ def _build_vf_chain(
     target_w: int,
     target_h: int,
     target_fps: float | None,
+    purify_vf: str | None = None,
 ) -> str | None:
+    """Build ordered ffmpeg -vf chain: deblock -> crop -> denoise/deband -> scale -> fps."""
     filters: list[str] = []
+    post_crop_purify: list[str] = []
+    if purify_vf:
+        for flt in purify_vf.split(","):
+            flt = flt.strip()
+            if not flt:
+                continue
+            # Deblock must run before crop so 8x8 DCT block boundaries stay aligned
+            if flt.startswith("deblock"):
+                filters.append(flt)
+            else:
+                post_crop_purify.append(flt)
     if crop is not None:
         filters.append(crop.ffmpeg_filter)
+    filters.extend(post_crop_purify)
     if target_w != active_w or target_h != active_h:
         filters.append(f"scale={target_w}:{target_h}:flags=lanczos")
     if target_fps is not None:
@@ -336,24 +354,27 @@ def _candidate_resolutions(
 def _extract_lossless_refs(
     media: MediaInfo,
     crop: CropBox | None,
+    purify_vf: str | None,
     target_fps: float | None,
     windows: list[tuple[float, float]],
     tmpdir: str,
 ) -> list[tuple[str, float]]:
-    """Extract clean lossless active-resolution reference clip(s).
+    """Extract purified lossless active-resolution reference clip(s).
 
-    When target_fps is set (verified duplicate-frame cadence), apply the same fps
-    deduplication to the reference clip so VMAF measures pure spatial/compression
-    quality without 3:2 pulldown phase-shift artifacts.
+    Applies Reference Purification (deblock/hqdn3d/gradfun) and verified FPS
+    deduplication to the reference clip so VMAF-NEG scores clean signal
+    preservation rather than rewarding preservation of mosaic or sensor noise.
     """
     refs: list[tuple[str, float]] = []
-    vf_parts: list[str] = []
-    if crop is not None:
-        vf_parts.append(crop.ffmpeg_filter)
-    if target_fps is not None:
-        fps_s = f"{target_fps:.3f}".rstrip("0").rstrip(".")
-        vf_parts.append(f"fps={fps_s}")
-    ref_vf = ",".join(vf_parts) if vf_parts else None
+    ref_vf = _build_vf_chain(
+        crop,
+        media.video.width,
+        media.video.height,
+        media.video.width,
+        media.video.height,
+        target_fps,
+        purify_vf=purify_vf,
+    )
 
     for idx, (start, length) in enumerate(windows):
         clip_len = min(length, 1.2)
@@ -548,6 +569,7 @@ def _convex_hull_calibrate(
     codec: str,
     encoder: str,
     initial_crf: int,
+    purify_vf: str | None,
     target_fps: float | None,
     pix_fmt: str,
     vmaf_bin: str | None = None,
@@ -566,7 +588,7 @@ def _convex_hull_calibrate(
     ref_fps = target_fps if target_fps is not None else media.video.fps
 
     with tempfile.TemporaryDirectory(prefix="vq_hull_") as tmpdir:
-        refs = _extract_lossless_refs(media, analysis.crop, target_fps, trial_windows, tmpdir)
+        refs = _extract_lossless_refs(media, analysis.crop, purify_vf, target_fps, trial_windows, tmpdir)
         if not refs:
             w, h = candidates[0]
             return (w, h, initial_crf, None, None, None)
@@ -639,8 +661,9 @@ def recommend_encoding(
     min_vmaf: float | None = None,
     vmaf_bin: str | None = None,
     enable_vbv: bool = True,
+    enable_purify: bool = True,
 ) -> Recommendation:
-    """Compute optimal non-wasteful encoding parameters using per-title VMAF convex hull."""
+    """Compute optimal non-wasteful encoding parameters using health-calibrated VMAF convex hull."""
     if quality_tier not in QUALITY_TIERS:
         raise ValueError(f"Unsupported quality tier: {quality_tier}")
     if codec not in CODEC_SPECS:
@@ -650,7 +673,15 @@ def recommend_encoding(
     spec = CODEC_SPECS[codec]
     encoder = str(spec["encoder"])
     chosen_preset = preset or str(spec["preset"])
-    target_vmaf = float(min_vmaf) if min_vmaf is not None else float(tier["target_vmaf"])
+
+    base_vmaf = float(tier["target_vmaf"])
+    health_score = analysis.health.health_score if analysis.health else 100.0
+    if min_vmaf is not None:
+        target_vmaf = float(min_vmaf)
+    else:
+        target_vmaf = calibrate_target_vmaf(base_vmaf, health_score)
+
+    purify_vf = analysis.health.purify_vf if (enable_purify and analysis.health) else None
 
     # Pick initial effective resolution
     rec_w, rec_h = pick_effective_resolution(
@@ -669,13 +700,17 @@ def recommend_encoding(
     if analysis.duplicate_ratio >= 0.30 and analysis.effective_fps < analysis.nominal_fps * 0.92:
         target_fps = analysis.effective_fps
 
-    # Pixel format
-    if codec in ("h265", "av1") and (media.video.bit_depth >= 10 or media.video.is_hdr):
+    # Pixel format: promote to 10-bit on h265/av1 for HDR, 10-bit source, or banding/noisy sources
+    prefer_10bit = bool(analysis.health and analysis.health.prefer_10bit)
+    if codec in ("h265", "av1") and (media.video.bit_depth >= 10 or media.video.is_hdr or prefer_10bit):
         pix_fmt = "yuv420p10le"
     else:
         pix_fmt = "yuv420p"
 
     crf = _heuristic_crf(codec, quality_tier, analysis.content_type)
+    # Slightly relax heuristic CRF when source has significant artifacts/noise
+    if health_score < 75.0:
+        crf = min(int(spec["max_crf"]), crf + 2)
     trial_calibrated = False
     trial_score: float | None = None
     trial_metric: str | None = None
@@ -690,6 +725,7 @@ def recommend_encoding(
             codec=codec,
             encoder=encoder,
             initial_crf=crf,
+            purify_vf=purify_vf,
             target_fps=target_fps,
             pix_fmt=pix_fmt,
             vmaf_bin=vmaf_bin,
@@ -707,6 +743,7 @@ def recommend_encoding(
         rec_w,
         rec_h,
         target_fps,
+        purify_vf=purify_vf,
     )
 
     eff_fps_num = target_fps if target_fps is not None else analysis.nominal_fps
@@ -738,6 +775,19 @@ def recommend_encoding(
             f"Crop black bars: {analysis.source_width}x{analysis.source_height} -> "
             f"{analysis.crop.width}x{analysis.crop.height}"
         )
+
+    if purify_vf:
+        reasons.append(
+            f"Purify source defects (health {health_score:.0f}/100): {purify_vf}"
+        )
+
+    if target_vmaf < base_vmaf - 0.1 and min_vmaf is None:
+        reasons.append(
+            f"Calibrate target VMAF {base_vmaf:.1f} -> {target_vmaf:.1f} (avoid spending bits on source artifacts)"
+        )
+
+    if prefer_10bit and pix_fmt == "yuv420p10le" and media.video.bit_depth < 10:
+        reasons.append("Promote to 10-bit (yuv420p10le) to prevent banding and improve compression efficiency")
 
     if rec_w < analysis.active_width or rec_h < analysis.active_height:
         structural_change = True
@@ -791,13 +841,16 @@ def recommend_encoding(
     return Recommendation(
         action=action,
         quality_tier=quality_tier,
+        base_vmaf=base_vmaf,
         target_vmaf=target_vmaf,
+        source_health=health_score,
         codec=codec,
         encoder=encoder,
         preset=chosen_preset,
         crf=crf,
         pix_fmt=pix_fmt,
         crop=analysis.crop,
+        purify_vf=purify_vf,
         width=rec_w,
         height=rec_h,
         fps=target_fps,

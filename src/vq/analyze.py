@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from vq.health import SourceHealth, analyze_source_health
 from vq.probe import MediaInfo, select_sample_windows
 
 STANDARD_HEIGHTS = (2160, 1440, 1080, 720, 540, 480, 360, 240)
@@ -61,12 +62,14 @@ class AnalysisResult:
     noise_level: float
     content_type: str
     samples_used: int
+    health: SourceHealth | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["crop"] = self.crop.to_dict() if self.crop else None
         data["roundtrip_ssim"] = {str(k): round(v, 5) for k, v in self.roundtrip_ssim.items()}
         data["roundtrip_p10_ssim"] = {str(k): round(v, 5) for k, v in self.roundtrip_p10_ssim.items()}
+        data["health"] = self.health.to_dict() if self.health else None
         return data
 
 
@@ -580,6 +583,7 @@ def analyze_video(
     num_samples: int = 5,
     sample_duration: float = 2.0,
     enable_crop: bool = True,
+    enable_purify: bool = True,
     ssim_threshold: float = 0.988,
     p10_threshold: float = 0.955,
 ) -> AnalysisResult:
@@ -653,6 +657,12 @@ def analyze_video(
     )
 
     content_type = classify_content(si, ti, noise_level, dup_ratio)
+    health = analyze_source_health(
+        spatial_frames,
+        clips,
+        noise_level,
+        enable_purify=enable_purify,
+    )
 
     return AnalysisResult(
         source_width=orig_w,
@@ -677,4 +687,5 @@ def analyze_video(
         noise_level=noise_level,
         content_type=content_type,
         samples_used=len(windows),
+        health=health,
     )

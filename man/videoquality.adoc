@@ -79,6 +79,10 @@ and can optionally transcode the file directly with *-o*.
 *--no-crop*::
   Disable black-bar crop detection.
 
+*--no-purify*::
+  Disable adaptive source-defect purification filters (*deblock*, *hqdn3d*,
+  *gradfun*) and Reference Purification.
+
 *--force*::
   Transcode with *-o* even when the analyzer recommends keeping the source.
 

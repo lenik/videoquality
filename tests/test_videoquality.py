@@ -24,6 +24,13 @@ from vq.analyze import (
     resample_luma,
     snap_fps,
 )
+from vq.health import (
+    analyze_source_health,
+    calibrate_target_vmaf,
+    measure_banding,
+    measure_blockiness,
+    measure_temporal_instability,
+)
 from vq.metrics import ssim_to_vmaf_approx
 from vq.probe import MediaInfo, VideoStreamInfo, parse_fraction, probe_video, select_sample_windows
 from vq.recommend import recommend_encoding
@@ -136,6 +143,49 @@ class PureUnitTests(unittest.TestCase):
         self.assertEqual(snap_fps(29.8, 30.0), 30.0)
         self.assertEqual(snap_fps(23.5, 60.0), 24.0)
         self.assertEqual(snap_fps(23.5, 59.94), 23.976)
+
+    def test_source_health_four_defect_classes(self) -> None:
+        rng = np.random.default_rng(99)
+        yy, xx = np.mgrid[0:256, 0:256].astype(np.float32)
+        clean = np.clip(40.0 + xx * 0.25 + yy * 0.15, 0, 255).astype(np.uint8)
+
+        # Clean image: low blockiness, low banding, high health
+        self.assertLess(measure_blockiness([clean]), 10.0)
+        self.assertLess(measure_banding([clean]), 10.0)
+
+        # Class 2: Heavy 8x8 mosaic blockiness
+        blocky = clean.copy()
+        for by in range(0, 256, 8):
+            for bx in range(0, 256, 8):
+                blocky[by : by + 8, bx : bx + 8] = int(
+                    np.clip(float(clean[by : by + 8, bx : bx + 8].mean()) + rng.integers(-12, 13), 0, 255)
+                )
+        self.assertGreater(measure_blockiness([blocky]), 50.0)
+
+        # Class 1: Temporal noise / snow in flat static regions
+        noisy_clip = [
+            np.clip(clean.astype(np.float32) + rng.normal(0, 10.0, size=clean.shape), 0, 255).astype(np.uint8)
+            for _ in range(8)
+        ]
+        self.assertGreater(measure_temporal_instability([noisy_clip], spatial_noise=6.0), 40.0)
+
+        # Class 4: 8-bit stair-step color banding with +/-1 codec dither
+        banded = np.clip(
+            np.floor(clean.astype(np.float32) / 8.0) * 8.0 + rng.integers(-1, 2, size=clean.shape),
+            0, 255,
+        ).astype(np.uint8)
+        self.assertGreater(measure_banding([banded]), 40.0)
+
+        # Adaptive purification + 10-bit promotion + target VMAF calibration
+        h_dirty = analyze_source_health([blocky], [noisy_clip], spatial_noise=6.0, enable_purify=True)
+        self.assertLess(h_dirty.health_score, 75.0)
+        self.assertTrue(h_dirty.prefer_10bit)
+        self.assertIsNotNone(h_dirty.purify_vf)
+        assert h_dirty.purify_vf is not None
+        self.assertIn("deblock", h_dirty.purify_vf)
+        self.assertIn("hqdn3d", h_dirty.purify_vf)
+        self.assertEqual(calibrate_target_vmaf(93.5, 95.0), 93.5)
+        self.assertLess(calibrate_target_vmaf(93.5, 55.0), 90.0)
 
     def test_keep_guard_when_already_optimal(self) -> None:
         media = MediaInfo(

@@ -7,8 +7,8 @@
 - **Black-bar crop detection**: consensus `ffmpeg cropdetect` across timeline sample windows.
 - **Effective resolution**: combines 2D FFT spectral roll-off (`numpy.fft.rfft2`) with downscale/upscale round-trip mean & 10th-percentile block SSIM across standard heights (2160p → 240p) so localized detail (like faces or moving subjects) is preserved while fake upscales are caught.
 - **True frame rate (FPS)**: `mpdecimate`-style 8x8 block-wise duplicate-frame cadence detection across sampled clips (e.g. 15/24/30 fps inside a 60 fps stream) without falsely penalizing smooth pans or static-background cameras.
-- **ITU-T P.910 SI/TI & noise**: Spatial Information (SI), Temporal Information (TI), and Immerkaer Laplacian noise floor.
-- **Per-title VMAF convex-hull calibration**: runs fast secant/binary CRF search over candidate resolutions using `ffmpeg libvmaf`, standalone Netflix `vmaf` CLI, or SSIM fallback; caps spikes with VBV `-maxrate`/`-bufsize`; recommends `KEEP` when re-encoding would bloat the file or save `< 10%`.
+- **ITU-T P.910 SI/TI & 4-class source health (`Q_src`)**: detects temporal instability (dark-light snow/flicker), unnatural high-frequency artifacts (8x8 DCT mosaic blockiness & edge ringing), fake capacity (crop/upscale/dup FPS), and 8-bit stair-step color banding.
+- **Reference Purification + Health-Calibrated VMAF-NEG**: automatically builds an adaptive `deblock` / `hqdn3d` / `gradfun` purification chain applied to both the VMAF reference and encoder input, promotes noisy/banded 8-bit sources to 10-bit (`yuv420p10le`), relaxes target VMAF on degraded sources so bytes aren't wasted preserving compression mosaic or snow, and scores with `vmaf_v0.6.1neg` (or SSIM fallback).
 
 ## Usage
 

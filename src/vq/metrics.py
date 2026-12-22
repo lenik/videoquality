@@ -68,7 +68,37 @@ def ssim_to_vmaf_approx(ssim: float) -> float:
 
 
 def _vmaf_model_for_height(ref_h: int) -> str:
-    return "version=vmaf_4k_v0.6.1" if ref_h >= 2160 else "version=vmaf_v0.6.1"
+    # Prefer NEG (No Enhancement Gain) model so removing sharpening/ringing/noise is not penalized
+    return "version=vmaf_4k_v0.6.1" if ref_h >= 2160 else "version=vmaf_v0.6.1neg"
+
+
+def _compose_ref_vf(
+    crop_vf: str | None,
+    purify_vf: str | None,
+    fps_s: str | None,
+    extra: list[str],
+) -> str:
+    """Build reference filter chain (deblock runs before crop to preserve 8x8 DCT grid)."""
+    parts: list[str] = []
+    pre_crop: list[str] = []
+    post_crop: list[str] = []
+    if purify_vf:
+        for flt in purify_vf.split(","):
+            flt = flt.strip()
+            if not flt:
+                continue
+            if flt.startswith("deblock"):
+                pre_crop.append(flt)
+            else:
+                post_crop.append(flt)
+    parts.extend(pre_crop)
+    if crop_vf:
+        parts.append(crop_vf)
+    parts.extend(post_crop)
+    if fps_s:
+        parts.append(f"fps={fps_s}")
+    parts.extend(extra)
+    return ",".join(parts)
 
 
 def measure_vmaf_libvmaf(
@@ -79,19 +109,17 @@ def measure_vmaf_libvmaf(
     ref_fps: float,
     *,
     crop_vf: str | None = None,
+    purify_vf: str | None = None,
     align_fps: bool = False,
     subsample: int = 3,
 ) -> float | None:
     """Measure VMAF via ffmpeg's built-in libvmaf filter."""
-    fps_s = f"{ref_fps:.4f}".rstrip("0").rstrip(".")
-    ref_parts = [crop_vf] if crop_vf else []
+    fps_s = f"{ref_fps:.4f}".rstrip("0").rstrip(".") if align_fps else None
+    ref_chain = _compose_ref_vf(crop_vf, purify_vf, fps_s, ["format=yuv420p", "setpts=PTS-STARTPTS"])
     dist_parts = [f"scale={ref_w}:{ref_h}:flags=bicubic"]
-    if align_fps:
-        ref_parts.append(f"fps={fps_s}")
+    if fps_s:
         dist_parts.append(f"fps={fps_s}")
-    ref_parts.extend(["format=yuv420p", "setpts=PTS-STARTPTS"])
     dist_parts.extend(["format=yuv420p", "setpts=PTS-STARTPTS"])
-    ref_chain = ",".join(ref_parts)
     dist_chain = ",".join(dist_parts)
     model = _vmaf_model_for_height(ref_h)
     threads = max(1, os.cpu_count() or 4)
@@ -121,19 +149,17 @@ def measure_vmaf_cli(
     ref_fps: float,
     *,
     crop_vf: str | None = None,
+    purify_vf: str | None = None,
     align_fps: bool = False,
     subsample: int = 3,
 ) -> float | None:
-    """Measure exact Netflix VMAF via standalone vmaf CLI fed by two Y4M FIFOs."""
-    fps_s = f"{ref_fps:.4f}".rstrip("0").rstrip(".")
-    ref_parts = [crop_vf] if crop_vf else []
+    """Measure exact Netflix VMAF (NEG) via standalone vmaf CLI fed by two Y4M FIFOs."""
+    fps_s = f"{ref_fps:.4f}".rstrip("0").rstrip(".") if align_fps else None
+    ref_vf = _compose_ref_vf(crop_vf, purify_vf, fps_s, ["format=yuv420p"])
     dist_parts = [f"scale={ref_w}:{ref_h}:flags=bicubic"]
-    if align_fps:
-        ref_parts.append(f"fps={fps_s}")
+    if fps_s:
         dist_parts.append(f"fps={fps_s}")
-    ref_parts.append("format=yuv420p")
     dist_parts.append("format=yuv420p")
-    ref_vf = ",".join(ref_parts)
     dist_vf = ",".join(dist_parts)
     model = _vmaf_model_for_height(ref_h)
     threads = max(1, os.cpu_count() or 4)
@@ -198,18 +224,17 @@ def measure_ssim_score(
     ref_fps: float,
     *,
     crop_vf: str | None = None,
+    purify_vf: str | None = None,
     align_fps: bool = False,
 ) -> float | None:
     """Measure end-to-end SSIM (upscaling distorted back to reference resolution) and map to 0..100."""
-    fps_s = f"{ref_fps:.4f}".rstrip("0").rstrip(".")
-    ref_parts = [crop_vf] if crop_vf else []
+    fps_s = f"{ref_fps:.4f}".rstrip("0").rstrip(".") if align_fps else None
+    ref_chain = _compose_ref_vf(crop_vf, purify_vf, fps_s, ["format=yuv420p", "setpts=PTS-STARTPTS"])
     dist_parts = [f"scale={ref_w}:{ref_h}:flags=bicubic"]
-    if align_fps:
-        ref_parts.append(f"fps={fps_s}")
+    if fps_s:
         dist_parts.append(f"fps={fps_s}")
-    ref_parts.extend(["format=yuv420p", "setpts=PTS-STARTPTS"])
     dist_parts.extend(["format=yuv420p", "setpts=PTS-STARTPTS"])
-    lavfi = f"[0:v]{','.join(dist_parts)}[dist];[1:v]{','.join(ref_parts)}[ref];[dist][ref]ssim"
+    lavfi = f"[0:v]{','.join(dist_parts)}[dist];[1:v]{ref_chain}[ref];[dist][ref]ssim"
     proc = subprocess.run(
         ["ffmpeg", "-hide_banner", "-nostats", "-i", dist_path, "-i", ref_path, "-lavfi", lavfi, "-f", "null", "-"],
         capture_output=True,
@@ -232,31 +257,33 @@ def measure_perceptual_quality(
     ref_fps: float,
     *,
     crop_vf: str | None = None,
+    purify_vf: str | None = None,
     align_fps: bool = False,
     vmaf_bin: str | None = None,
     subsample: int = 3,
 ) -> tuple[float | None, str]:
-    """Measure end-to-end perceptual quality (0..100 VMAF or SSIM-mapped fallback).
+    """Measure end-to-end perceptual quality (0..100 VMAF-NEG or SSIM-mapped fallback).
 
-    Returns (score, metric_name) where metric_name is 'vmaf' or 'ssim_approx'.
+    Returns (score, metric_name) where metric_name is 'vmaf_neg' or 'ssim_approx'.
     """
     backend, resolved_bin = detect_metric_backend(vmaf_bin)
     if backend == "libvmaf":
         score = measure_vmaf_libvmaf(
             ref_path, dist_path, ref_w, ref_h, ref_fps,
-            crop_vf=crop_vf, align_fps=align_fps, subsample=subsample,
+            crop_vf=crop_vf, purify_vf=purify_vf, align_fps=align_fps, subsample=subsample,
         )
         if score is not None:
-            return (score, "vmaf")
+            return (score, "vmaf_neg")
     elif backend == "vmaf" and resolved_bin:
         score = measure_vmaf_cli(
             resolved_bin, ref_path, dist_path, ref_w, ref_h, ref_fps,
-            crop_vf=crop_vf, align_fps=align_fps, subsample=subsample,
+            crop_vf=crop_vf, purify_vf=purify_vf, align_fps=align_fps, subsample=subsample,
         )
         if score is not None:
-            return (score, "vmaf")
+            return (score, "vmaf_neg")
 
     score = measure_ssim_score(
-        ref_path, dist_path, ref_w, ref_h, ref_fps, crop_vf=crop_vf, align_fps=align_fps
+        ref_path, dist_path, ref_w, ref_h, ref_fps,
+        crop_vf=crop_vf, purify_vf=purify_vf, align_fps=align_fps,
     )
     return (score, "ssim_approx")
