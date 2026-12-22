@@ -10,8 +10,8 @@ import os
 import shlex
 from typing import Any
 
-from vq.audio_analyze import AudioAnalysisResult
-from vq.audio_probe import AudioMediaInfo
+from aq.analyze import AudioAnalysisResult
+from aq.probe import AudioMediaInfo
 
 AUDIO_QUALITY_TIERS = ("high", "balanced", "compact")
 

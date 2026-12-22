@@ -18,14 +18,14 @@ _videoquality()
 			COMPREPLY=($(compgen -W 'auto opus aac mp3 flac copy' -- "$cur"))
 			return
 			;;
-		-o|--output|--vmaf-bin)
+		-o|--output|-p|--profile|--vmaf-bin)
 			_filedir
 			return
 			;;
 	esac
 
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --audio-codec --no-audio-analyze --preset --output -o --apply -a --recursive -r --progress --verify --vmaf-bin --no-vbv --no-purify --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --audio-codec --no-audio-analyze --preset --output -o --apply -a --profile -p --recursive -r --progress --verify --vmaf-bin --no-vbv --no-purify --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
 		return
 	fi
 

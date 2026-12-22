@@ -14,14 +14,14 @@ _audioquality()
 			COMPREPLY=($(compgen -W 'auto opus aac mp3 flac' -- "$cur"))
 			return
 			;;
-		-o|--output)
+		-o|--output|-p|--profile)
 			_filedir
 			return
 			;;
 	esac
 
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--quality -q --codec -c --stream -s --output -o --apply -a --recursive -r --progress --json --ffmpeg-cmd --samples --sample-duration --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--quality -q --codec -c --stream -s --output -o --apply -a --profile -p --recursive -r --progress --json --ffmpeg-cmd --samples --sample-duration --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
 		return
 	fi
 

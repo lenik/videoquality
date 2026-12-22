@@ -11,7 +11,22 @@ import os
 import subprocess
 from typing import Any
 
-from vq.probe import _safe_float, _safe_int
+def _safe_int(value: Any, default: int = 0) -> int:
+    if value is None or value == "N/A":
+        return default
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    if value is None or value == "N/A":
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
 
 LOSSLESS_AUDIO_CODECS = frozenset(
     {

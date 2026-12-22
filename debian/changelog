@@ -18,12 +18,17 @@ videoquality (0.1.1) unstable; urgency=medium
     benchmarking), bash completion, localized L1 manpages, and RPM/Meson
     packaging (including installed VERSION file).
   * Add audioquality standalone CLI and audio DSP analysis engine
-    (src/audioquality.py + src/vq/audio_*.py): Welch PSD spectral bandwidth &
+    (src/audioquality.py + src/aq/*.py): Welch PSD spectral bandwidth &
     effective sample rate, dual-mono/silent-channel/fake-surround redundancy
     detection, dynamics/content classification, audio health scoring, keep-vs-
     reencode recommendation, direct transcode/remux (-o) and atomic batch
     apply (-a/-r); integrate into videoquality (--audio-codec,
     --no-audio-analyze) to recreate video audio channels automatically.
+  * Add unified video+audio profile support (-p/--profile [FILE], default
+    <sample>.prof, src/vq/profile.py) to both videoquality and audioquality:
+    saves analysis & recommendation profile when absent, loads and applies
+    directly when present, and reports clearly if videoquality is given an
+    audio-only profile created by audioquality.
 
   * Align detected crop dimensions downward to multiples of 8 (with symmetric
     even x/y offsets for yuv420p chroma alignment) to prevent green edges or

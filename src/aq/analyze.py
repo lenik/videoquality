@@ -13,9 +13,11 @@ from typing import Any
 
 import numpy as np
 
-from vq.audio_probe import AudioMediaInfo
-from vq.probe import select_sample_windows
-from vq.progress import ProgressReporter
+from aq.probe import AudioMediaInfo
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from vq.progress import ProgressReporter
 
 STANDARD_SAMPLE_RATES = (8000, 16000, 22050, 24000, 32000, 44100, 48000)
 
@@ -604,6 +606,30 @@ def analyze_audio_pcm(
     )
 
 
+def _select_audio_windows(
+    duration: float,
+    num_samples: int = 5,
+    sample_duration: float = 4.0,
+) -> list[tuple[float, float]]:
+    num_samples = max(1, num_samples)
+    sample_duration = max(0.5, sample_duration)
+    if duration <= 0.0:
+        return [(0.0, sample_duration)]
+    if duration <= num_samples * sample_duration * 1.15:
+        return [(0.0, min(duration, max(sample_duration * num_samples, 20.0)))]
+    margin = duration * 0.05 if duration >= 30.0 else 0.0
+    usable_start = margin
+    usable_end = max(usable_start + sample_duration, duration - margin - sample_duration)
+    if num_samples == 1:
+        mid = (usable_start + usable_end) * 0.5
+        return [(round(mid, 3), round(sample_duration, 3))]
+    step = (usable_end - usable_start) / (num_samples - 1)
+    return [
+        (round(usable_start + idx * step, 3), round(sample_duration, 3))
+        for idx in range(num_samples)
+    ]
+
+
 def analyze_audio(
     media: AudioMediaInfo,
     *,
@@ -614,13 +640,7 @@ def analyze_audio(
     """Sample timeline windows from an audio or video file and analyze actual audio quality."""
     t0 = time.perf_counter()
     dur = media.audio.duration or media.duration
-    if dur <= 0.0:
-        windows = [(0.0, sample_duration)]
-    elif dur <= num_samples * sample_duration * 1.15:
-        # Short audio: decode up to full duration in one or a few windows
-        windows = [(0.0, min(dur, max(sample_duration * num_samples, 20.0)))]
-    else:
-        windows = select_sample_windows(dur, num_samples=num_samples, sample_duration=sample_duration)
+    windows = _select_audio_windows(dur, num_samples=num_samples, sample_duration=sample_duration)
 
     if progress:
         progress.info(

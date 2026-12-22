@@ -65,6 +65,15 @@ invoked automatically by *videoquality*(1) to recreate video audio tracks.
   Analyze the first _SAMPLE_ file and re-encode _TARGET_... in place atomically
   using sibling temporary files after a pre-flight writability check.
 
+*-p, --profile* [_FILE_]::
+  Save/load a reusable JSON quality profile (default: `<sample>.prof`). If
+  _FILE_ does not exist, analyze the sample and write the profile; otherwise
+  load it directly and apply to outputs without re-analyzing. Profiles written
+  by *videoquality*(1) contain both video and audio sections and can be reused
+  by *audioquality*. Profiles written by *audioquality* contain only the audio
+  section; delete the file and re-run *videoquality* if video results are
+  needed.
+
 *-r, --recursive*::
   With *-a*/*--apply*, recurse into directories matching _SAMPLE_'s extension.
 

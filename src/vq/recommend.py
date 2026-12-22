@@ -12,9 +12,9 @@ import shlex
 from typing import Any
 
 from vq.analyze import AnalysisResult, CropBox, pick_effective_resolution
-from vq.audio_analyze import AudioAnalysisResult, analyze_audio
-from vq.audio_probe import probe_audio
-from vq.audio_recommend import AudioRecommendation, recommend_audio_encoding
+from aq.analyze import AudioAnalysisResult, analyze_audio
+from aq.probe import probe_audio
+from aq.recommend import AudioRecommendation, recommend_audio_encoding
 from vq.health import calibrate_target_vmaf
 from vq.hull import (
     CODEC_SPECS,

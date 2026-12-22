@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import builtins
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any, TextIO
@@ -25,6 +26,13 @@ from vq.batch import collect_apply_targets, preflight_check_writable, transcode_
 from vq.encode import EncodeResult, transcode_video
 from vq.fmt import format_bytes, init_i18n
 from vq.probe import probe_video
+from vq.profile import (
+    QualityProfile,
+    adapt_video_recommendation,
+    load_profile,
+    resolve_profile_arg,
+    save_profile,
+)
 from vq.progress import ProgressReporter
 from vq.recommend import CODEC_SPECS, QUALITY_TIERS, recommend_encoding
 from vq.report import format_report
@@ -118,6 +126,17 @@ def build_parser() -> argparse.ArgumentParser:
         "-a", "--apply",
         action="store_true",
         help=_("analyze first SAMPLE file and re-encode FILES... in place atomically"),
+    )
+    parser.add_argument(
+        "-p", "--profile",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="FILE",
+        help=_(
+            "load profile from FILE if it exists, otherwise analyze sample and save profile "
+            "(default: <sample>.prof)"
+        ),
     )
     parser.add_argument(
         "-r", "--recursive",
@@ -218,6 +237,7 @@ def _run_apply_mode(
     argv: list[str],
     args: argparse.Namespace,
     progress: ProgressReporter,
+    profile_path: str | None = None,
 ) -> int:
     sample_path = args.files[0]
     target_args = args.files[1:]
@@ -241,35 +261,63 @@ def _run_apply_mode(
             return 1
 
     tier = QUALITY_TIERS[args.quality]
-    progress.status(_("Analyzing sample video: {path}").format(path=sample_path))
     try:
         sample_media = probe_video(sample_path, progress=progress)
-        sample_analysis = analyze_video(
-            sample_media,
-            num_samples=args.samples,
-            sample_duration=args.sample_duration,
-            enable_crop=not args.no_crop,
-            enable_purify=not args.no_purify,
-            ssim_threshold=float(tier["res_ssim"]),
-            p10_threshold=float(tier["p10_ssim"]),
-            progress=progress,
-        )
-        sample_rec = recommend_encoding(
-            sample_media,
-            sample_analysis,
-            quality_tier=args.quality,
-            codec=args.codec,
-            preset=args.preset,
-            fast=args.fast,
-            output_path=sample_path,
-            min_vmaf=args.min_vmaf,
-            vmaf_bin=args.vmaf_bin,
-            enable_vbv=not args.no_vbv,
-            enable_purify=not args.no_purify,
-            audio_codec=args.audio_codec,
-            analyze_audio_track=not args.no_audio_analyze,
-            progress=progress,
-        )
+        if profile_path and os.path.isfile(profile_path):
+            progress.status(_("Loading profile: {path}").format(path=profile_path))
+            loaded = load_profile(profile_path)
+            if loaded.video_analysis is None or loaded.video_recommendation is None:
+                raise ValueError(
+                    _(
+                        "Profile '{path}' has no video profile (created by {creator}). "
+                        "Delete it and re-run videoquality to regenerate with video and audio results."
+                    ).format(path=profile_path, creator=loaded.created_by)
+                )
+            sample_analysis = loaded.video_analysis
+            sample_rec = adapt_video_recommendation(
+                sample_media, sample_analysis, loaded.video_recommendation, output_path=sample_path
+            )
+        else:
+            progress.status(_("Analyzing sample video: {path}").format(path=sample_path))
+            sample_analysis = analyze_video(
+                sample_media,
+                num_samples=args.samples,
+                sample_duration=args.sample_duration,
+                enable_crop=not args.no_crop,
+                enable_purify=not args.no_purify,
+                ssim_threshold=float(tier["res_ssim"]),
+                p10_threshold=float(tier["p10_ssim"]),
+                progress=progress,
+            )
+            sample_rec = recommend_encoding(
+                sample_media,
+                sample_analysis,
+                quality_tier=args.quality,
+                codec=args.codec,
+                preset=args.preset,
+                fast=args.fast,
+                output_path=sample_path,
+                min_vmaf=args.min_vmaf,
+                vmaf_bin=args.vmaf_bin,
+                enable_vbv=not args.no_vbv,
+                enable_purify=not args.no_purify,
+                audio_codec=args.audio_codec,
+                analyze_audio_track=not args.no_audio_analyze,
+                progress=progress,
+            )
+            if profile_path:
+                save_profile(
+                    profile_path,
+                    QualityProfile(
+                        created_by="videoquality",
+                        sample_path=sample_path,
+                        video_analysis=sample_analysis,
+                        video_recommendation=sample_rec,
+                        audio_analysis=sample_rec.audio_analysis,
+                        audio_recommendation=sample_rec.audio_recommendation,
+                    ),
+                )
+                progress.status(_("Saved profile: {path}").format(path=profile_path))
     except Exception as exc:
         sys.stderr.write(f"{argv[0]}: {sample_path}: {exc}\n")
         return 1
@@ -382,6 +430,9 @@ def main(argv: list[str]) -> int:
         print_version(sys.stdout)
         return 0
 
+    profile_path, resolved_files = resolve_profile_arg(args.profile, args.files)
+    args.files = resolved_files
+
     if not args.files:
         parser.print_usage(sys.stderr)
         sys.stderr.write(_("videoquality: error: at least one input FILE is required\n"))
@@ -408,11 +459,27 @@ def main(argv: list[str]) -> int:
     )
 
     if args.apply:
-        return _run_apply_mode(argv, args, progress)
+        return _run_apply_mode(argv, args, progress, profile_path=profile_path)
 
     tier = QUALITY_TIERS[args.quality]
     results_json: list[dict[str, Any]] = []
     exit_code = 0
+
+    loaded_profile: QualityProfile | None = None
+    if profile_path and os.path.isfile(profile_path):
+        try:
+            progress.status(_("Loading profile: {path}").format(path=profile_path))
+            loaded_profile = load_profile(profile_path)
+            if loaded_profile.video_analysis is None or loaded_profile.video_recommendation is None:
+                raise ValueError(
+                    _(
+                        "Profile '{path}' has no video profile (created by {creator}). "
+                        "Delete it and re-run videoquality to regenerate with video and audio results."
+                    ).format(path=profile_path, creator=loaded_profile.created_by)
+                )
+        except Exception as exc:
+            sys.stderr.write(f"{argv[0]}: {exc}\n")
+            return 1
 
     total_files = len(args.files)
     for idx, path in enumerate(args.files, start=1):
@@ -422,32 +489,52 @@ def main(argv: list[str]) -> int:
             else:
                 progress.status(_("Probing {path}...").format(path=path))
             media = probe_video(path, progress=progress)
-            analysis = analyze_video(
-                media,
-                num_samples=args.samples,
-                sample_duration=args.sample_duration,
-                enable_crop=not args.no_crop,
-                enable_purify=not args.no_purify,
-                ssim_threshold=float(tier["res_ssim"]),
-                p10_threshold=float(tier["p10_ssim"]),
-                progress=progress,
-            )
-            rec = recommend_encoding(
-                media,
-                analysis,
-                quality_tier=args.quality,
-                codec=args.codec,
-                preset=args.preset,
-                fast=args.fast,
-                output_path=args.output,
-                min_vmaf=args.min_vmaf,
-                vmaf_bin=args.vmaf_bin,
-                enable_vbv=not args.no_vbv,
-                enable_purify=not args.no_purify,
-                audio_codec=args.audio_codec,
-                analyze_audio_track=not args.no_audio_analyze,
-                progress=progress,
-            )
+
+            if loaded_profile is not None:
+                assert loaded_profile.video_analysis is not None
+                assert loaded_profile.video_recommendation is not None
+                analysis = loaded_profile.video_analysis
+                rec = adapt_video_recommendation(
+                    media, analysis, loaded_profile.video_recommendation, output_path=args.output
+                )
+            else:
+                analysis = analyze_video(
+                    media,
+                    num_samples=args.samples,
+                    sample_duration=args.sample_duration,
+                    enable_crop=not args.no_crop,
+                    enable_purify=not args.no_purify,
+                    ssim_threshold=float(tier["res_ssim"]),
+                    p10_threshold=float(tier["p10_ssim"]),
+                    progress=progress,
+                )
+                rec = recommend_encoding(
+                    media,
+                    analysis,
+                    quality_tier=args.quality,
+                    codec=args.codec,
+                    preset=args.preset,
+                    fast=args.fast,
+                    output_path=args.output,
+                    min_vmaf=args.min_vmaf,
+                    vmaf_bin=args.vmaf_bin,
+                    enable_vbv=not args.no_vbv,
+                    enable_purify=not args.no_purify,
+                    audio_codec=args.audio_codec,
+                    analyze_audio_track=not args.no_audio_analyze,
+                    progress=progress,
+                )
+                if profile_path:
+                    loaded_profile = QualityProfile(
+                        created_by="videoquality",
+                        sample_path=path,
+                        video_analysis=analysis,
+                        video_recommendation=rec,
+                        audio_analysis=rec.audio_analysis,
+                        audio_recommendation=rec.audio_recommendation,
+                    )
+                    save_profile(profile_path, loaded_profile)
+                    progress.status(_("Saved profile: {path}").format(path=profile_path))
 
             encode_res: EncodeResult | None = None
             if args.output:

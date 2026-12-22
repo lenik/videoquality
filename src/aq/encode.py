@@ -13,14 +13,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
-from vq.audio_probe import AudioMediaInfo, probe_audio
-from vq.audio_recommend import (
+from aq.probe import AudioMediaInfo, probe_audio
+from aq.recommend import (
     AudioRecommendation,
     build_audio_ffmpeg_args,
 )
-from vq.progress import ProgressReporter
+
+if TYPE_CHECKING:
+    from vq.progress import ProgressReporter
 
 _AUDIO_TMP_PREFIX = ".audioquality."
 

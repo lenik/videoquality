@@ -41,6 +41,7 @@ videoquality -a -r --progress sample.mp4 ./recordings/
 - `--preset PRESET` — override encoder preset
 - `-o, --output FILE` — transcode directly to `FILE` (single input)
 - `-a, --apply` — analyze first `SAMPLE` file and atomically re-encode `FILES...` in place (checks all targets are writable before starting)
+- `-p, --profile [FILE]` — save analysis/recommendation profile to `FILE` (default: `<sample>.prof`) if missing, or load and apply it directly if it exists (shared video+audio profile format with `audioquality`)
 - `-r, --recursive` — with `-a/--apply`, recurse into directories matching `SAMPLE`'s extension
 - `--progress` — show progress bar and status messages on stderr for all phases
 - `--verify` — verify transcoded output quality with VMAF/SSIM

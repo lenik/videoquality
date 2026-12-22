@@ -13,7 +13,7 @@ import numpy as np
 
 import audioquality
 import videoquality
-from vq.audio_analyze import (
+from aq.analyze import (
     analyze_audio,
     analyze_audio_pcm,
     analyze_channels,
@@ -21,8 +21,9 @@ from vq.audio_analyze import (
     estimate_effective_bit_depth,
     snap_sample_rate,
 )
-from vq.audio_probe import AudioMediaInfo, AudioTrackInfo, probe_audio
-from vq.audio_recommend import recommend_audio_encoding
+from aq.probe import AudioMediaInfo, AudioTrackInfo, probe_audio
+from aq.recommend import recommend_audio_encoding
+from vq.profile import default_profile_path, load_profile, resolve_profile_arg
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
@@ -315,6 +316,74 @@ class AudioFFmpegIntegrationTests(unittest.TestCase):
         probed_out = probe_audio(out_vid)
         self.assertEqual(probed_out.audio.channels, 1)
         self.assertEqual(probed_out.audio.codec, "aac")
+
+    def test_profile_save_load_and_cross_tool_behavior(self) -> None:
+        # Pure resolver checks
+        self.assertEqual(resolve_profile_arg(None, ["a.mp4"]), (None, ["a.mp4"]))
+        self.assertEqual(resolve_profile_arg("", ["a.mp4"]), ("a.mp4.prof", ["a.mp4"]))
+        self.assertEqual(resolve_profile_arg("a.mp4", []), ("a.mp4.prof", ["a.mp4"]))
+        self.assertEqual(resolve_profile_arg("custom.prof", ["a.mp4"]), ("custom.prof", ["a.mp4"]))
+
+        vid_path = os.path.join(self.tmpdir, "sample.mkv")
+        out_vid = os.path.join(self.tmpdir, "out.mp4")
+        out_aud = os.path.join(self.tmpdir, "out.opus")
+        prof_path = default_profile_path(vid_path)
+        self._run([
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=24:duration=2",
+            "-f", "lavfi", "-i", "sine=frequency=500:sample_rate=48000:duration=2",
+            "-af", "aformat=channel_layouts=stereo",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16",
+            "-c:a", "pcm_s16le",
+            vid_path,
+        ])
+
+        # 1. videoquality -p (default <sample>.prof) creates unified video+audio profile
+        buf = io.StringIO()
+        with mock.patch("sys.stdout", buf):
+            rc = videoquality.main(["videoquality", "--fast", "--json", "-p", vid_path])
+        self.assertEqual(rc, 0)
+        self.assertTrue(os.path.isfile(prof_path))
+        prof = load_profile(prof_path)
+        self.assertEqual(prof.created_by, "videoquality")
+        self.assertIsNotNone(prof.video_analysis)
+        self.assertIsNotNone(prof.video_recommendation)
+        self.assertIsNotNone(prof.audio_analysis)
+        self.assertIsNotNone(prof.audio_recommendation)
+
+        # 2. videoquality -p <prof> loads directly without calling analyze_video
+        buf2 = io.StringIO()
+        with mock.patch("videoquality.analyze_video", side_effect=AssertionError("should not analyze")), \
+             mock.patch("sys.stdout", buf2):
+            rc2 = videoquality.main([
+                "videoquality", "--json", "--force", "-p", prof_path, vid_path, "-o", out_vid,
+            ])
+        self.assertEqual(rc2, 0)
+        self.assertTrue(os.path.isfile(out_vid))
+
+        # 3. audioquality -p <prof> reuses the audio section from videoquality's profile
+        buf3 = io.StringIO()
+        with mock.patch("audioquality.analyze_audio", side_effect=AssertionError("should not analyze")), \
+             mock.patch("sys.stdout", buf3):
+            rc3 = audioquality.main([
+                "audioquality", "--json", "--force", "-p", prof_path, vid_path, "-o", out_aud,
+            ])
+        self.assertEqual(rc3, 0)
+        self.assertTrue(os.path.isfile(out_aud))
+
+        # 4. audioquality-only profile rejected cleanly by videoquality with helpful guidance
+        audio_only_prof = os.path.join(self.tmpdir, "audio_only.prof")
+        buf4 = io.StringIO()
+        with mock.patch("sys.stdout", buf4):
+            rc4 = audioquality.main(["audioquality", "--json", "-p", audio_only_prof, vid_path])
+        self.assertEqual(rc4, 0)
+        self.assertTrue(os.path.isfile(audio_only_prof))
+
+        err_buf = io.StringIO()
+        with mock.patch("sys.stderr", err_buf):
+            rc5 = videoquality.main(["videoquality", "-p", audio_only_prof, vid_path])
+        self.assertEqual(rc5, 1)
+        self.assertIn("Delete it and re-run videoquality", err_buf.getvalue())
 
 
 if __name__ == "__main__":

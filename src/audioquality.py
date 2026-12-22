@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import builtins
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any, TextIO
@@ -20,13 +21,20 @@ for _candidate in (_SCRIPT_DIR, _SHARE_DIR):
     if _candidate.is_dir() and str(_candidate) not in sys.path:
         sys.path.insert(0, str(_candidate))
 
-from vq.audio_analyze import analyze_audio
-from vq.audio_encode import AudioEncodeResult, transcode_audio, transcode_audio_inplace_atomic
-from vq.audio_probe import probe_audio
-from vq.audio_recommend import AUDIO_CODEC_SPECS, AUDIO_QUALITY_TIERS, recommend_audio_encoding
-from vq.audio_report import format_audio_report
+from aq.analyze import analyze_audio
+from aq.encode import AudioEncodeResult, transcode_audio, transcode_audio_inplace_atomic
+from aq.probe import probe_audio
+from aq.recommend import AUDIO_CODEC_SPECS, AUDIO_QUALITY_TIERS, recommend_audio_encoding
+from aq.report import format_audio_report
 from vq.batch import collect_apply_targets, preflight_check_writable
 from vq.fmt import format_bytes, init_i18n
+from vq.profile import (
+    QualityProfile,
+    adapt_audio_recommendation,
+    load_profile,
+    resolve_profile_arg,
+    save_profile,
+)
 from vq.progress import ProgressReporter
 
 if not hasattr(builtins, "_"):
@@ -105,6 +113,17 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("analyze first SAMPLE file and re-encode FILES... in place atomically"),
     )
     parser.add_argument(
+        "-p", "--profile",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="FILE",
+        help=_(
+            "load profile from FILE if it exists, otherwise analyze sample and save profile "
+            "(default: <sample>.prof)"
+        ),
+    )
+    parser.add_argument(
         "-r", "--recursive",
         action="store_true",
         help=_("with -a/--apply, recurse into directories matching SAMPLE's extension"),
@@ -172,6 +191,7 @@ def _run_apply_mode(
     argv: list[str],
     args: argparse.Namespace,
     progress: ProgressReporter,
+    profile_path: str | None = None,
 ) -> int:
     sample_path = args.files[0]
     target_args = args.files[1:]
@@ -193,22 +213,45 @@ def _run_apply_mode(
                 sys.stderr.write(f"  - {err}\n")
             return 1
 
-    progress.status(_("Analyzing sample audio: {path}").format(path=sample_path))
     try:
         sample_media = probe_audio(sample_path, stream_index=args.stream, progress=progress)
-        sample_analysis = analyze_audio(
-            sample_media,
-            num_samples=args.samples,
-            sample_duration=args.sample_duration,
-            progress=progress,
-        )
-        sample_rec = recommend_audio_encoding(
-            sample_media,
-            sample_analysis,
-            quality_tier=args.quality,
-            codec=args.codec,
-            output_path=sample_path,
-        )
+        if profile_path and os.path.isfile(profile_path):
+            progress.status(_("Loading profile: {path}").format(path=profile_path))
+            loaded = load_profile(profile_path)
+            if loaded.audio_analysis is None or loaded.audio_recommendation is None:
+                raise ValueError(
+                    _("Profile '{path}' has no audio profile.").format(path=profile_path)
+                )
+            sample_analysis = loaded.audio_analysis
+            sample_rec = adapt_audio_recommendation(
+                sample_media, loaded.audio_recommendation, output_path=sample_path
+            )
+        else:
+            progress.status(_("Analyzing sample audio: {path}").format(path=sample_path))
+            sample_analysis = analyze_audio(
+                sample_media,
+                num_samples=args.samples,
+                sample_duration=args.sample_duration,
+                progress=progress,
+            )
+            sample_rec = recommend_audio_encoding(
+                sample_media,
+                sample_analysis,
+                quality_tier=args.quality,
+                codec=args.codec,
+                output_path=sample_path,
+            )
+            if profile_path:
+                save_profile(
+                    profile_path,
+                    QualityProfile(
+                        created_by="audioquality",
+                        sample_path=sample_path,
+                        audio_analysis=sample_analysis,
+                        audio_recommendation=sample_rec,
+                    ),
+                )
+                progress.status(_("Saved profile: {path}").format(path=profile_path))
     except Exception as exc:
         sys.stderr.write(f"{argv[0]}: {sample_path}: {exc}\n")
         return 1
@@ -301,6 +344,9 @@ def main(argv: list[str]) -> int:
         print_version(sys.stdout)
         return 0
 
+    profile_path, resolved_files = resolve_profile_arg(args.profile, args.files)
+    args.files = resolved_files
+
     if not args.files:
         parser.print_usage(sys.stderr)
         sys.stderr.write(_("audioquality: error: at least one input FILE is required\n"))
@@ -327,10 +373,23 @@ def main(argv: list[str]) -> int:
     )
 
     if args.apply:
-        return _run_apply_mode(argv, args, progress)
+        return _run_apply_mode(argv, args, progress, profile_path=profile_path)
 
     results_json: list[dict[str, Any]] = []
     exit_code = 0
+
+    loaded_profile: QualityProfile | None = None
+    if profile_path and os.path.isfile(profile_path):
+        try:
+            progress.status(_("Loading profile: {path}").format(path=profile_path))
+            loaded_profile = load_profile(profile_path)
+            if loaded_profile.audio_analysis is None or loaded_profile.audio_recommendation is None:
+                raise ValueError(
+                    _("Profile '{path}' has no audio profile.").format(path=profile_path)
+                )
+        except Exception as exc:
+            sys.stderr.write(f"{argv[0]}: {exc}\n")
+            return 1
 
     total_files = len(args.files)
     for idx, path in enumerate(args.files, start=1):
@@ -341,19 +400,37 @@ def main(argv: list[str]) -> int:
                 progress.status(_("Probing {path}...").format(path=path))
 
             media = probe_audio(path, stream_index=args.stream, progress=progress)
-            analysis = analyze_audio(
-                media,
-                num_samples=args.samples,
-                sample_duration=args.sample_duration,
-                progress=progress,
-            )
-            rec = recommend_audio_encoding(
-                media,
-                analysis,
-                quality_tier=args.quality,
-                codec=args.codec,
-                output_path=args.output,
-            )
+
+            if loaded_profile is not None:
+                assert loaded_profile.audio_analysis is not None
+                assert loaded_profile.audio_recommendation is not None
+                analysis = loaded_profile.audio_analysis
+                rec = adapt_audio_recommendation(
+                    media, loaded_profile.audio_recommendation, output_path=args.output
+                )
+            else:
+                analysis = analyze_audio(
+                    media,
+                    num_samples=args.samples,
+                    sample_duration=args.sample_duration,
+                    progress=progress,
+                )
+                rec = recommend_audio_encoding(
+                    media,
+                    analysis,
+                    quality_tier=args.quality,
+                    codec=args.codec,
+                    output_path=args.output,
+                )
+                if profile_path:
+                    loaded_profile = QualityProfile(
+                        created_by="audioquality",
+                        sample_path=path,
+                        audio_analysis=analysis,
+                        audio_recommendation=rec,
+                    )
+                    save_profile(profile_path, loaded_profile)
+                    progress.status(_("Saved profile: {path}").format(path=profile_path))
 
             encode_res: AudioEncodeResult | None = None
             if args.output:

@@ -93,19 +93,24 @@ vq_sources = [
     'src/vq/health.py',
     'src/vq/spatial.py',
     'src/vq/analyze.py',
-    'src/vq/audio_probe.py',
-    'src/vq/audio_analyze.py',
-    'src/vq/audio_recommend.py',
-    'src/vq/audio_encode.py',
-    'src/vq/audio_report.py',
     'src/vq/metrics.py',
     'src/vq/progress.py',
     'src/vq/hull.py',
     'src/vq/recommend.py',
+    'src/vq/profile.py',
     'src/vq/encode.py',
     'src/vq/batch.py',
     'src/vq/report.py',
     'src/vq/eval.py',
+]
+
+aq_sources = [
+    'src/aq/__init__.py',
+    'src/aq/probe.py',
+    'src/aq/analyze.py',
+    'src/aq/recommend.py',
+    'src/aq/encode.py',
+    'src/aq/report.py',
 ]
 
 vq_build_pkg = custom_target(
@@ -122,9 +127,28 @@ vq_build_pkg = custom_target(
     build_by_default: true,
 )
 
+aq_build_pkg = custom_target(
+    'aq-pkg',
+    input: aq_sources,
+    output: 'aq',
+    command: [
+        py,
+        '-c',
+        'import os, shutil, sys; dst = sys.argv[1]; os.makedirs(dst, exist_ok=True); [shutil.copy2(p, os.path.join(dst, os.path.basename(p))) for p in sys.argv[2:]]',
+        '@OUTPUT@',
+        '@INPUT@',
+    ],
+    build_by_default: true,
+)
+
 install_data(
     vq_sources,
     install_dir: pkgdatadir / 'vq',
+)
+
+install_data(
+    aq_sources,
+    install_dir: pkgdatadir / 'aq',
 )
 
 install_data(

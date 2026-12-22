@@ -7,11 +7,40 @@ from __future__ import annotations
 
 import builtins
 
-from vq.audio_analyze import AudioAnalysisResult
-from vq.audio_encode import AudioEncodeResult
-from vq.audio_probe import AudioMediaInfo
-from vq.audio_recommend import AudioRecommendation
-from vq.fmt import format_bitrate, format_bytes, format_duration
+from aq.analyze import AudioAnalysisResult
+from aq.encode import AudioEncodeResult
+from aq.probe import AudioMediaInfo
+from aq.recommend import AudioRecommendation
+
+
+def _format_bytes(num_bytes: int) -> str:
+    value = float(max(0, num_bytes))
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if value < 1024.0 or unit == "TiB":
+            if unit == "B":
+                return f"{int(value)} B"
+            return f"{value:.2f} {unit}"
+        value /= 1024.0
+    return f"{num_bytes} B"
+
+
+def _format_bitrate(bps: int) -> str:
+    if bps <= 0:
+        return "N/A"
+    if bps >= 1_000_000:
+        return f"{bps / 1_000_000:.2f} Mbps"
+    return f"{bps / 1_000:.0f} kbps"
+
+
+def _format_duration(seconds: float) -> str:
+    if seconds <= 0:
+        return "0s"
+    total = int(round(seconds))
+    h, rem = divmod(total, 3600)
+    m, s = divmod(rem, 60)
+    if h > 0:
+        return f"{h:d}:{m:02d}:{s:02d}"
+    return f"{m:d}:{s:02d}"
 
 if not hasattr(builtins, "_"):
     builtins._ = lambda s: s  # type: ignore[attr-defined]
@@ -38,10 +67,10 @@ def format_audio_report(
             layout=a.channel_layout,
             sr=a.sample_rate,
             bits=bits_note,
-            br=format_bitrate(a.bitrate),
-            size=format_bytes(media.size_bytes),
+            br=_format_bitrate(a.bitrate),
+            size=_format_bytes(media.size_bytes),
             kind=src_kind,
-            dur=format_duration(a.duration or media.duration),
+            dur=_format_duration(a.duration or media.duration),
         )
     )
 
@@ -96,7 +125,7 @@ def format_audio_report(
             sr=a.sample_rate,
         )
     else:
-        br_str = format_bitrate(rec.bitrate) if rec.bitrate > 0 else _("lossless")
+        br_str = _format_bitrate(rec.bitrate) if rec.bitrate > 0 else _("lossless")
         app_note = f" app={rec.application}" if rec.application else ""
         af_note = f" af={rec.af}" if rec.af else ""
         action_detail = f"{rec.encoder} {br_str} | {rec.channels}ch @ {rec.sample_rate} Hz{app_note}{af_note}"
@@ -110,8 +139,8 @@ def format_audio_report(
     )
     lines.append(
         _("Estimate: {br} (~{size}, {sav:+.1f}% vs source audio)").format(
-            br=format_bitrate(rec.estimated_bitrate),
-            size=format_bytes(rec.estimated_size_bytes),
+            br=_format_bitrate(rec.estimated_bitrate),
+            size=_format_bytes(rec.estimated_size_bytes),
             sav=-rec.savings_percent,
         )
     )
@@ -127,7 +156,7 @@ def format_audio_report(
                 # xgettext: no-python-format
                 _("Encoded:  {path} ({size}, {sav:.1f}% saved)").format(
                     path=encode_res.output_path,
-                    size=format_bytes(encode_res.output_bytes),
+                    size=_format_bytes(encode_res.output_bytes),
                     sav=encode_res.savings_percent,
                 )
             )
