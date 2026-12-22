@@ -1,121 +1,61 @@
 # videoquality
 
-`videoquality` is a Python + Meson project template for small command-line apps.
-`videoquality` is one **example app** in this template; more apps can be added in the same repository.
+`videoquality` analyzes a video file's **actual visual content quality** using `ffprobe`, `ffmpeg`, and `numpy`, then automatically determines non-wasteful encoding parameters (crop, effective resolution, true frame rate, codec/CRF, bitrate, audio) — and can optionally transcode the video directly.
 
-## Repository layout
+## What it measures
 
-- `src/` - Python sources (`videoquality.py` example app and `commons.py` shared helpers)
-- `tests/` - Python unit tests (`unittest`)
-- `debian/` - Debian packaging metadata
-- `po/` - gettext message catalogs
-- `man/` - AsciiDoc man page sources (`man/*.adoc`)
-- `meson.build` - install rules, tests, and helper targets
+- **Black-bar crop detection**: consensus `ffmpeg cropdetect` across timeline sample windows.
+- **Effective resolution**: combines 2D FFT spectral roll-off (`numpy.fft.rfft2`) with downscale/upscale round-trip mean & 10th-percentile block SSIM across standard heights (2160p → 240p) so localized detail (like faces or moving subjects) is preserved while fake upscales are caught.
+- **True frame rate (FPS)**: `mpdecimate`-style 8x8 block-wise duplicate-frame cadence detection across sampled clips (e.g. 15/24/30 fps inside a 60 fps stream) without falsely penalizing smooth pans or static-background cameras.
+- **ITU-T P.910 SI/TI & noise**: Spatial Information (SI), Temporal Information (TI), and Immerkaer Laplacian noise floor.
+- **Per-title VMAF convex-hull calibration**: runs fast secant/binary CRF search over candidate resolutions using `ffmpeg libvmaf`, standalone Netflix `vmaf` CLI, or SSIM fallback; caps spikes with VBV `-maxrate`/`-bufsize`; recommends `KEEP` when re-encoding would bloat the file or save `< 10%`.
 
-## Example app: `videoquality`
-
-`videoquality` is a cat-like utility:
+## Usage
 
 ```bash
-videoquality [OPTION]... [FILE]...
+# Analyze a video and print recommendations + ffmpeg command
+videoquality movie.mkv
+
+# Fast heuristic mode (skip trial-encode calibration)
+videoquality --fast clip.mp4
+
+# Machine-readable JSON report
+videoquality --json clip.mp4
+
+# Print only the ready-to-run ffmpeg command
+videoquality --ffmpeg-cmd -q compact -c av1 clip.mp4
+
+# Analyze and transcode directly
+videoquality clip.mp4 -o clip.optimized.mp4
 ```
 
-- If no `FILE` is provided, it reads from `stdin`.
-- If a `FILE` is `-`, it reads from `stdin` at that position.
-- Output is written to `stdout`.
+### Key options
 
-Supported options:
-
-- `-v`, `--verbose`
-- `-q`, `--quiet`
-- `-h`, `--help`
-- `--version`
+- `-q, --quality {high,balanced,compact}` — target quality tier (default: `balanced`)
+- `-c, --codec {h265,h264,av1,vp9}` — target video codec (default: `h265`)
+- `--preset PRESET` — override encoder preset
+- `-o, --output FILE` — transcode directly to `FILE` (single input)
+- `--json` — output JSON report
+- `--ffmpeg-cmd` — output only the recommended `ffmpeg` command
+- `--fast` — skip trial-encode CRF calibration
+- `--samples N` / `--sample-duration SEC` — control timeline sampling
+- `--no-crop` — disable black-bar crop detection
+- `--force` / `--dry-run` — control transcoding behavior
 
 ## Build and test
 
-### Build dependencies (Debian example)
+### Dependencies (Debian example)
 
 ```bash
-sudo apt install meson ninja-build python3 gettext asciidoctor
+sudo apt install meson ninja-build python3 python3-numpy ffmpeg gettext asciidoctor
 ```
 
-### Configure and build
-
-Use the absolute build directory `/build`:
+### Configure, build, and test
 
 ```bash
 meson setup /build
 ninja -C /build
-```
-
-### Run tests
-
-```bash
 meson test -C /build
-```
-
-Meson runs `python3 -m unittest discover` against `tests/test_*.py`.
-
-## i18n (gettext)
-
-`videoquality` uses gettext translations under `po/` (`*.po` + generated `.mo` files).
-
-Videoquality style recommends `po/LINGUAS` cover at least: **ar bn de es fr hi id it
-ja ko pt ru sv ta te th tr ur vi zh_CN zh_TW** (English is the msgid source;
-`zh-cn`/`zh-tw` map to `zh_CN`/`zh_TW`).
-
-- Installed runtime loads translations from system locale dir.
-- Dev runtime (`/build/videoquality`) prefers project-local translations from `/build/po` if present.
-
-### Sync translation catalogs
-
-Use `posync` to update catalogs from current source strings:
-
-```bash
-ninja -C /build posync
-```
-
-`posync` will:
-
-- add missing messages into each language from `po/LINGUAS`
-- remove obsolete messages no longer used in source
-
-### Build translation files
-
-```bash
-ninja -C /build
-```
-
-### Quick locale testing
-
-Prefer `LANGUAGE=<lang>` for predictable gettext selection in dev shells:
-
-```bash
-LANGUAGE=ja /build/videoquality -h
-LANGUAGE=zh_CN /build/videoquality -h
-```
-
-`LANG=<lang>.<encoding>` may depend on whether that locale is generated on your system.
-
-## Install / symlink helpers
-
-Normal install:
-
-```bash
-meson install -C /build
-```
-
-Debug symlink workflow (under configured prefix):
-
-```bash
-ninja -C /build install-symlinks
-ninja -C /build uninstall-symlinks
-```
-
-## Debian package
-
-```bash
-dpkg-buildpackage -us -uc
 ```
 
 ## License

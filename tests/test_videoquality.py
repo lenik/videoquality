@@ -1,17 +1,264 @@
 from __future__ import annotations
 
 import io
+import json
+import os
+import shutil
+import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
-from commons import copy_stream
+import numpy as np
+
+import videoquality
+from vq.analyze import (
+    AnalysisResult,
+    analyze_frame_cadence,
+    analyze_video,
+    compute_ssim,
+    compute_ssim_stats,
+    estimate_fft_effective_resolution,
+    evaluate_roundtrip_ssim_detailed,
+    pick_effective_resolution,
+    resample_luma,
+    snap_fps,
+)
+from vq.metrics import ssim_to_vmaf_approx
+from vq.probe import MediaInfo, VideoStreamInfo, parse_fraction, probe_video, select_sample_windows
+from vq.recommend import recommend_encoding
+
+HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
 
-class VideoqualityTests(unittest.TestCase):
-    def test_copy_stream_roundtrip(self) -> None:
-        src = io.BytesIO(b"alpha\nbeta\n")
-        dst = io.BytesIO()
-        copy_stream(src, dst)
-        self.assertEqual(dst.getvalue(), b"alpha\nbeta\n")
+class PureUnitTests(unittest.TestCase):
+    def test_parse_fraction(self) -> None:
+        self.assertAlmostEqual(parse_fraction("30000/1001"), 29.97003, places=4)
+        self.assertEqual(parse_fraction("60/1"), 60.0)
+        self.assertEqual(parse_fraction("0/0"), 0.0)
+        self.assertEqual(parse_fraction("N/A"), 0.0)
+
+    def test_select_sample_windows(self) -> None:
+        short = select_sample_windows(1.2, num_samples=5, sample_duration=2.0)
+        self.assertEqual(short, [(0.0, 1.2)])
+
+        long_win = select_sample_windows(600.0, num_samples=5, sample_duration=2.0)
+        self.assertEqual(len(long_win), 5)
+        self.assertGreaterEqual(long_win[0][0], 30.0)
+        self.assertLessEqual(long_win[-1][0] + long_win[-1][1], 570.0)
+
+    def test_ssim_identity_and_degradation(self) -> None:
+        yy, xx = np.mgrid[0:128, 0:128].astype(np.float32)
+        img = 128.0 + 60.0 * np.sin(xx / 10.0) * np.cos(yy / 10.0)
+        mean_id, p10_id = compute_ssim_stats(img, img)
+        self.assertAlmostEqual(mean_id, 1.0, places=5)
+        self.assertAlmostEqual(p10_id, 1.0, places=5)
+        rng = np.random.default_rng(42)
+        noisy = np.clip(img + rng.normal(0, 30, size=img.shape), 0, 255).astype(np.float32)
+        self.assertLess(compute_ssim(img, noisy), 0.7)
+
+    def test_ssim_to_vmaf_approx_monotonic(self) -> None:
+        self.assertGreater(ssim_to_vmaf_approx(0.99), 94.0)
+        self.assertGreater(ssim_to_vmaf_approx(0.98), ssim_to_vmaf_approx(0.95))
+        self.assertLess(ssim_to_vmaf_approx(0.90), 85.0)
+
+    def test_fft_and_roundtrip_upscaled_vs_sharp(self) -> None:
+        yy, xx = np.mgrid[0:360, 0:640].astype(np.float32)
+        base_360 = (
+            128.0
+            + 50.0 * np.sin(xx / 8.0) * np.cos(yy / 8.0)
+            + 30.0 * np.sin((xx + yy) / 4.0)
+        )
+        base_360 = np.clip(base_360, 0.0, 255.0)
+        upscaled_1080 = resample_luma(base_360, 1080, 1920)
+
+        fft_w, fft_h = estimate_fft_effective_resolution([upscaled_1080])
+        self.assertLess(fft_h, 720, f"Expected upscaled 360p FFT height < 720, got {fft_h}")
+
+        rt_mean, rt_p10 = evaluate_roundtrip_ssim_detailed([upscaled_1080], 1920, 1080)
+        _, eff_h = pick_effective_resolution(
+            1920, 1080, fft_w, fft_h, rt_mean,
+            ssim_threshold=0.988, roundtrip_p10_ssim=rt_p10, p10_threshold=0.955,
+        )
+        self.assertLessEqual(eff_h, 540, f"Expected upscaled 360p effective height <= 540, got {eff_h}")
+
+        # Sharp native 720p frame with fine 2px grid
+        sharp_720 = np.zeros((720, 1280), dtype=np.float32)
+        sharp_720[::2, :] = 220.0
+        sharp_720[:, ::2] = np.maximum(sharp_720[:, ::2], 180.0)
+        s_fft_w, s_fft_h = estimate_fft_effective_resolution([sharp_720])
+        s_rt, s_p10 = evaluate_roundtrip_ssim_detailed([sharp_720], 1280, 720)
+        _, s_eff_h = pick_effective_resolution(
+            1280, 720, s_fft_w, s_fft_h, s_rt,
+            ssim_threshold=0.988, roundtrip_p10_ssim=s_p10, p10_threshold=0.955,
+        )
+        self.assertEqual(s_eff_h, 720)
+
+    def test_frame_cadence_detection(self) -> None:
+        rng = np.random.default_rng(123)
+        unique_frames = [
+            rng.integers(0, 256, size=(64, 64), dtype=np.uint8) for _ in range(15)
+        ]
+        # 15 fps content duplicated 4x into 60 fps
+        clip_60_from_15 = [f for f in unique_frames for _ in range(4)]
+        measured, eff, dup_ratio, _, ti = analyze_frame_cadence([clip_60_from_15], nominal_fps=60.0)
+        self.assertGreater(dup_ratio, 0.7)
+        self.assertEqual(eff, 15.0, f"Expected 15fps, got measured={measured}, eff={eff}")
+        self.assertGreater(ti, 0.0)
+
+        # 30 fps content duplicated 2x into 60 fps
+        clip_60_from_30 = [f for f in unique_frames for _ in range(2)]
+        _, eff30, dup30, _, _ = analyze_frame_cadence([clip_60_from_30], nominal_fps=60.0)
+        self.assertGreater(dup30, 0.45)
+        self.assertEqual(eff30, 30.0)
+
+        # Talking-head / surveillance: static background + small moving 16x16 patch every frame -> NOT duplicate!
+        bg = np.full((64, 64), 100, dtype=np.uint8)
+        localized_motion = []
+        for idx in range(20):
+            f = bg.copy()
+            f[24:40, 24:40] = (idx * 25) % 255
+            localized_motion.append(f)
+        _, eff_loc, dup_loc, _, _ = analyze_frame_cadence([localized_motion], nominal_fps=30.0)
+        self.assertEqual(dup_loc, 0.0)
+        self.assertEqual(eff_loc, 30.0)
+
+        # Static clip
+        static_clip = [unique_frames[0]] * 30
+        _, eff_static, dup_static, motion_static, _ = analyze_frame_cadence([static_clip], nominal_fps=30.0)
+        self.assertEqual(dup_static, 1.0)
+        self.assertEqual(motion_static, 0.0)
+        self.assertLessEqual(eff_static, 10.0)
+
+    def test_snap_fps(self) -> None:
+        self.assertEqual(snap_fps(15.0, 60.0), 15.0)
+        self.assertEqual(snap_fps(30.0, 60.0), 30.0)
+        self.assertEqual(snap_fps(29.8, 30.0), 30.0)
+        self.assertEqual(snap_fps(23.5, 60.0), 24.0)
+        self.assertEqual(snap_fps(23.5, 59.94), 23.976)
+
+    def test_keep_guard_when_already_optimal(self) -> None:
+        media = MediaInfo(
+            path="tiny.mp4",
+            format_name="mp4",
+            duration=10.0,
+            size_bytes=120_000,
+            total_bitrate=96_000,
+            video=VideoStreamInfo(
+                index=0, codec="hevc", width=1280, height=720, sar="1:1", dar="16:9",
+                r_fps=30.0, avg_fps=30.0, fps=30.0, pix_fmt="yuv420p", bit_depth=8,
+                bitrate=96_000, color_space="", color_transfer="", color_primaries="",
+                color_range="", rotation=0, is_hdr=False,
+            ),
+            audio=None,
+        )
+        analysis = AnalysisResult(
+            source_width=1280, source_height=720, active_width=1280, active_height=720,
+            crop=None, fft_width=1280, fft_height=720,
+            roundtrip_ssim={720: 1.0, 540: 0.94},
+            roundtrip_p10_ssim={720: 1.0, 540: 0.88},
+            effective_width=1280, effective_height=720, nominal_fps=30.0,
+            measured_unique_fps=30.0, effective_fps=30.0, duplicate_ratio=0.0,
+            si=45.0, ti=10.0, spatial_complexity=40.0, temporal_motion=30.0,
+            noise_level=1.0, content_type="standard", samples_used=3,
+        )
+        rec = recommend_encoding(media, analysis, quality_tier="balanced", codec="h265", fast=True)
+        self.assertEqual(rec.action, "keep")
+        self.assertIsNotNone(rec.maxrate)
+        self.assertIn("-maxrate", rec.ffmpeg_cmd)
+
+
+@unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe not installed")
+class SyntheticVideoIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(prefix="vq_test_")
+        self.dir = self.tmp.name
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _run_ffmpeg(self, args: list[str]) -> None:
+        proc = subprocess.run(["ffmpeg", "-v", "error", "-y", *args], capture_output=True, text=True)
+        if proc.returncode != 0:
+            self.fail(f"ffmpeg failed: {proc.stderr}")
+
+    def test_upscaled_blurry_1080p_from_360p(self) -> None:
+        src = os.path.join(self.dir, "upscaled_1080p.mp4")
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=2",
+            "-vf", "scale=1920:1080:flags=bilinear,gblur=sigma=2.0",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
+            src,
+        ])
+        media = probe_video(src)
+        self.assertEqual((media.video.width, media.video.height), (1920, 1080))
+        analysis = analyze_video(media, num_samples=2, sample_duration=1.0, enable_crop=False)
+        self.assertLessEqual(
+            analysis.effective_height,
+            720,
+            f"Expected upscaled blurry 1080p to downscale <= 720p, got {analysis.effective_height}p",
+        )
+
+    def test_duplicated_60fps_from_15fps(self) -> None:
+        src = os.path.join(self.dir, "dup_60fps.mp4")
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=15:duration=3",
+            "-vf", "fps=60",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20",
+            src,
+        ])
+        media = probe_video(src)
+        self.assertAlmostEqual(media.video.fps, 60.0, places=1)
+        analysis = analyze_video(media, num_samples=2, sample_duration=1.5, enable_crop=False)
+        self.assertGreater(analysis.duplicate_ratio, 0.6)
+        self.assertLessEqual(analysis.effective_fps, 20.0)
+
+    def test_letterbox_crop_detection(self) -> None:
+        src = os.path.join(self.dir, "letterbox.mp4")
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=2",
+            "-vf", "pad=640:480:0:60:black",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20",
+            src,
+        ])
+        media = probe_video(src)
+        analysis = analyze_video(media, num_samples=2, sample_duration=1.0, enable_crop=True)
+        self.assertIsNotNone(analysis.crop)
+        assert analysis.crop is not None
+        self.assertLessEqual(abs(analysis.crop.height - 360), 4)
+        self.assertEqual(analysis.crop.width, 640)
+
+    def test_cli_json_and_transcode(self) -> None:
+        src = os.path.join(self.dir, "clip.mp4")
+        out = os.path.join(self.dir, "clip.opt.mp4")
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=2",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16",
+            src,
+        ])
+
+        buf = io.StringIO()
+        with mock.patch("sys.stdout", buf):
+            rc = videoquality.main(["videoquality", "--fast", "--samples", "2", "--json", src])
+        self.assertEqual(rc, 0)
+        payload = json.loads(buf.getvalue())
+        self.assertIn("si", payload["analysis"])
+        self.assertIn("ti", payload["analysis"])
+        self.assertIn("target_vmaf", payload["recommendation"])
+        self.assertIn("ffmpeg_cmd", payload["recommendation"])
+
+        buf2 = io.StringIO()
+        with mock.patch("sys.stdout", buf2):
+            rc2 = videoquality.main([
+                "videoquality", "--fast", "--samples", "2",
+                "-c", "h264", "--preset", "ultrafast", "--force", "--quiet",
+                "-o", out, src,
+            ])
+        self.assertEqual(rc2, 0)
+        self.assertTrue(os.path.isfile(out))
+        out_media = probe_video(out)
+        self.assertGreater(out_media.size_bytes, 0)
+        self.assertEqual(out_media.video.codec, "h264")
 
 
 if __name__ == "__main__":

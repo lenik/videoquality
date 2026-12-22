@@ -9,31 +9,87 @@ v{project-version}, {project-year}
 
 == Name
 
-videoquality - concatenate files to standard output
+videoquality - analyze actual video quality and recommend non-wasteful encoding settings
 
 == Synopsis
 
-*videoquality* [_OPTION_]... [_FILE_]...
+*videoquality* [_OPTION_]... _FILE_...
 
 == Description
 
-Copy each _FILE_ to standard output in order.
-If _FILE_ is a single dash (*-*), read standard input at that position.
-If no _FILE_ is given, read standard input once.
+*videoquality* inspects one or more video files using *ffprobe*(1), *ffmpeg*(1),
+and NumPy to determine the video's true visual content characteristics rather
+than trusting its container metadata:
 
-*videoquality* is similar in spirit to *cat*(1): it writes the concatenation of
-inputs to standard output.
+* Black-bar / letterbox crop area (*cropdetect* consensus across sample windows).
+* Effective resolution via both 2D FFT spectral roll-off and downscale/upscale
+  round-trip SSIM verification.
+* True unique frame rate by detecting duplicate-frame cadence.
+* Spatial complexity, temporal motion, and noise floor.
+
+Based on these measurements, *videoquality* recommends optimal resolution,
+frame rate, crop filter, CRF, estimated bitrate, and audio handling (or advises
+keeping the file untouched when re-encoding would not save meaningful space),
+and can optionally transcode the file directly with *-o*.
 
 == Options
 
-*-v, --verbose*::
-  Print each file name (or ``standard input`` for *-*) to standard error
-  before copying that input.
-  Repeat for more verbose logging.
+*-q, --quality* _TIER_::
+  Target quality tier: *high* (VMAF 96), *balanced* (VMAF 93.5, default), or
+  *compact* (VMAF 89).
 
-*-q, --quiet*::
-  Suppress messages that would be printed by *--verbose*.
-  If both *--verbose* and *--quiet* are given, *--quiet* wins.
+*--min-vmaf* _SCORE_::
+  Override the target perceptual VMAF score (for example *94.0*).
+
+*-c, --codec* _CODEC_::
+  Target video codec: *h265* (default), *h264*, *av1*, or *vp9*.
+
+*--preset* _PRESET_::
+  Override the encoder speed preset (for example *medium*, *slow*, or *6*).
+
+*-o, --output* _FILE_::
+  Transcode directly to _FILE_ (requires a single input _FILE_).
+
+*--verify*::
+  Measure full-video VMAF (or SSIM fallback) of the transcoded output against
+  the source when used with *-o*.
+
+*--vmaf-bin* _PATH_::
+  Path to standalone Netflix *vmaf* CLI binary (auto-detected if omitted;
+  *ffmpeg* *libvmaf* is preferred when available, otherwise SSIM fallback).
+
+*--no-vbv*::
+  Omit *-maxrate* / *-bufsize* VBV bandwidth caps from the recommended command.
+
+*--json*::
+  Output a machine-readable JSON report.
+
+*--ffmpeg-cmd*::
+  Print only the recommended *ffmpeg* command line.
+
+*--fast*::
+  Skip trial-encode CRF calibration and use fast heuristic bitrate estimation.
+
+*--samples* _N_::
+  Number of timeline sample windows to analyze (default: *5*).
+
+*--sample-duration* _SEC_::
+  Length in seconds of each sample window (default: *2.0*).
+
+*--no-crop*::
+  Disable black-bar crop detection.
+
+*--force*::
+  Transcode with *-o* even when the analyzer recommends keeping the source.
+
+*--dry-run*::
+  Show the transcode command without executing *ffmpeg*.
+
+*-v, --verbose*::
+  Include extra diagnostic details such as per-resolution round-trip SSIM.
+
+*--quiet*::
+  Suppress progress and informational messages.
 
 *-h, --help*::
   Print a usage summary and exit successfully.
@@ -47,7 +103,10 @@ inputs to standard output.
   Success.
 
 *1*::
-  An error occurred (invalid options, unreadable file, or I/O error).
+  An error occurred while probing, analyzing, or transcoding a file.
+
+*2*::
+  Invalid command-line arguments.
 
 == Author
 
@@ -57,7 +116,7 @@ Written by {project-author} <{project-email}>.
 
 Copyright (C) {project-year}.
 License AGPL-3.0-or-later.
-This is free software: you are free to change and redistribute it under the
+This is free software: you are free to change and redistribute it.
 terms of the GNU Affero General Public License.
 There is NO WARRANTY, to the extent permitted by law.
 See the LICENSE file in the source distribution for the full license text,

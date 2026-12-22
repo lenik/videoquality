@@ -5,8 +5,23 @@ _videoquality()
 	local cur prev words cword
 	_init_completion || return
 
+	case "$prev" in
+		-q|--quality)
+			COMPREPLY=($(compgen -W 'high balanced compact' -- "$cur"))
+			return
+			;;
+		-c|--codec)
+			COMPREPLY=($(compgen -W 'h265 h264 av1 vp9' -- "$cur"))
+			return
+			;;
+		-o|--output|--vmaf-bin)
+			_filedir
+			return
+			;;
+	esac
+
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--verbose --quiet --help --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--quality -q --min-vmaf --codec -c --preset --output -o --verify --vmaf-bin --no-vbv --json --ffmpeg-cmd --fast --samples --sample-duration --no-crop --force --dry-run --verbose -v --quiet --help -h --version' -- "$cur"))
 		return
 	fi
 
