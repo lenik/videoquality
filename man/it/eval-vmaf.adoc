@@ -1,0 +1,140 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Comandi utente
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nome
+
+eval-vmaf - valuta file video con VMAF-NEG ed esegue benchmark di videoquality
+
+== Sinossi
+
+*eval-vmaf* [_OPZIONE_]... _FILE_...
+
+*eval-vmaf* *--compare* [_OPZIONE_]... _REF_ _DIST_...
+
+*eval-vmaf* *-r*|*--ref* _REF_ [_OPZIONE_]... _DIST_...
+
+== Descrizione
+
+*eval-vmaf* valuta file video direttamente da riga di comando senza alcun file
+di configurazione JSON. Seleziona automaticamente il miglior backend di qualità
+percettiva disponibile (*ffmpeg* *libvmaf*, CLI autonomo Netflix *vmaf*, o
+ripiego SSIM) e supporta due modalità principali:
+
+* *Modalità benchmark completa* (predefinita con _FILE_...): esegue analisi
+  *videoquality*(1), raccomandazione ad inviluppo convesso, transcodifica (in
+  una directory temporanea ripulita automaticamente salvo *--out-dir* o
+  *--keep-outputs*) e verifica VMAF-NEG completa.
+* *Modalità confronto diretto* (*--compare* o *-r*/*--ref*): misura VMAF-NEG
+  direttamente tra un video di riferimento _REF_ e uno o più video codificati
+  _DIST_..., scalando bicubicamento alla risoluzione di riferimento e allineando
+  automaticamente il frame rate se differisce di oltre il 5%.
+
+Senza argomenti in un checkout con campioni in cache, *eval-vmaf* esegue la
+suite standard da 7 video (oppure la suite A/B *--ab-purify*).
+
+== Opzioni
+
+*-r, --ref* _REF_::
+  File video di riferimento per il confronto diretto contro _FILE_...
+
+*--compare*::
+  Modalità confronto diretto: il primo _FILE_ è riferimento, i seguenti distorti.
+
+*-q, --quality* _LIVELLO_::
+  Livello di qualità in modalità benchmark: *high*, *balanced* (predefinito) o *compact*.
+
+*-c, --codec* _CODEC_::
+  Codec video destinazione: *h265* (predefinito), *h264*, *av1* o *vp9*.
+
+*--preset* _PRESET_::
+  Preset di velocità del codificatore (predefinito: *fast*).
+
+*--samples* _N_::
+  Numero di finestre di campionamento per video (predefinito: 3).
+
+*--sample-duration* _SEC_::
+  Durata in secondi di ciascuna finestra di campionamento (predefinito: 2.0).
+
+*--fast*::
+  Salta la calibrazione VMAF per prove in modalità benchmark.
+
+*--force*::
+  Transcodifica anche quando l'azione raccomandata è *keep*.
+
+*--no-crop*::
+  Disabilita il rilevamento delle bande nere.
+
+*--no-purify*::
+  Disabilita i filtri adattivi di purificazione della sorgente.
+
+*--crop* _VF_::
+  Filtro di ritaglio applicato al riferimento in modalità confronto diretto.
+
+*--purify* _VF_::
+  Catena di purificazione applicata al riferimento in modalità confronto diretto.
+
+*--align-fps*::
+  Forza l'allineamento FPS in modalità confronto diretto.
+
+*--subsample* _N_::
+  Valuta un fotogramma ogni _N_ per VMAF (*1* per valutazione completa esatta).
+
+*--out-dir* _DIR_::
+  Directory per gli output transcodificati (predefinito: directory temporanea).
+
+*--keep-outputs*::
+  Conserva i file transcodificati in *--out-dir* (o *./eval-vmaf-out*).
+
+*--samples-dir* _DIR_::
+  Sovrascrive la directory dei campioni per le suite integrate.
+
+*--ab-purify*::
+  Esegue la suite A/B ingenuo contro purificazione sulle 4 classi di difetti.
+
+*--vmaf-bin* _PERCORSO_::
+  Percorso al binario CLI Netflix *vmaf* (rilevato automaticamente se omesso).
+
+*--json*::
+  Stampa i risultati JSON su stdout.
+
+*--json-out* _FILE_::
+  Scrive il report JSON completo in _FILE_.
+
+*--progress*::
+  Mostra barre di avanzamento e messaggi di stato su stderr.
+
+*-v, --verbose*::
+  Aumenta i log diagnostici su stderr (fino a *-vvv*).
+
+*--quiet*::
+  Sopprime avanzamento e intestazioni.
+
+*-h, --help*::
+  Mostra la guida ed esce.
+
+*--version*::
+  Mostra la versione ed esce.
+
+== Esempi
+
+  eval-vmaf clip.mp4
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== Vedere anche
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Autore
+
+{project-author} <{project-email}>
+
+== Licenza
+
+AGPL-3.0-or-later con clausola supplementare contro lo sfruttamento IA.

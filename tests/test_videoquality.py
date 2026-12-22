@@ -11,6 +11,7 @@ from unittest import mock
 
 import numpy as np
 
+import eval_vmaf
 import videoquality
 from vq.analyze import (
     AnalysisResult,
@@ -30,6 +31,7 @@ from vq.health import (
     calibrate_target_vmaf,
     measure_banding,
     measure_blockiness,
+    measure_fake_capacity,
     measure_temporal_instability,
 )
 from vq.metrics import ssim_to_vmaf_approx
@@ -181,6 +183,7 @@ class PureUnitTests(unittest.TestCase):
         # Adaptive purification + 10-bit promotion + target VMAF calibration
         h_dirty = analyze_source_health([blocky], [noisy_clip], spatial_noise=6.0, enable_purify=True)
         self.assertLess(h_dirty.health_score, 75.0)
+        self.assertEqual(h_dirty.fake_capacity, 0.0)
         self.assertTrue(h_dirty.prefer_10bit)
         self.assertIsNotNone(h_dirty.purify_vf)
         assert h_dirty.purify_vf is not None
@@ -188,6 +191,32 @@ class PureUnitTests(unittest.TestCase):
         self.assertIn("hqdn3d", h_dirty.purify_vf)
         self.assertEqual(calibrate_target_vmaf(93.5, 95.0), 93.5)
         self.assertLess(calibrate_target_vmaf(93.5, 55.0), 90.0)
+
+        # Class 3: Fake capacity (upscaled resolution, duplicate FPS, black bars)
+        self.assertEqual(
+            measure_fake_capacity((1920, 1080), (1920, 1080), (1920, 1080), duplicate_ratio=0.05),
+            0.0,
+        )
+        fake_upscale = measure_fake_capacity((1920, 1080), (1920, 1080), (1280, 720), duplicate_ratio=0.0)
+        self.assertGreater(fake_upscale, 50.0)
+        fake_fps = measure_fake_capacity((1920, 1080), (1920, 1080), (1920, 1080), duplicate_ratio=0.60)
+        self.assertAlmostEqual(fake_fps, 60.0, places=1)
+        fake_bars = measure_fake_capacity((1920, 1080), (1920, 800), (1920, 800), duplicate_ratio=0.0)
+        self.assertGreater(fake_bars, 20.0)
+
+        # Overall health_score drops for fake capacity while signal_health stays clean
+        h_fake = analyze_source_health(
+            [clean],
+            [],
+            spatial_noise=0.5,
+            source_size=(1920, 1080),
+            active_size=(1920, 1080),
+            effective_size=(1280, 720),
+            duplicate_ratio=0.0,
+        )
+        self.assertGreater(h_fake.fake_capacity, 50.0)
+        self.assertGreater(h_fake.signal_health, 95.0)
+        self.assertLess(h_fake.health_score, 75.0)
 
     def test_keep_guard_when_already_optimal(self) -> None:
         media = MediaInfo(
@@ -409,16 +438,80 @@ class SyntheticVideoIntegrationTests(unittest.TestCase):
 
     def test_progress_reporter_formatting(self) -> None:
         buf = io.StringIO()
-        rep = ProgressReporter(enabled=True, stream=buf, bar_width=10)
+        rep = ProgressReporter(enabled=True, verbosity=3, stream=buf, bar_width=10)
         rep.status("hello")
+        rep.info("phase one")
+        rep.detail("trial 1")
+        rep.cmd(["ffmpeg", "-i", "a.mp4"])
         rep.bar("work", 5, 10, "(half)")
         rep.bar("work", 10, 10, "(done)")
         rep.finish_bar("all done")
         out = buf.getvalue()
         self.assertIn("[videoquality] hello", out)
+        self.assertIn("phase one", out)
+        self.assertIn("trial 1", out)
+        self.assertIn("$ ffmpeg -i a.mp4", out)
         self.assertIn("[#####-----]  50% work (half)", out)
         self.assertIn("[##########] 100% work (done)", out)
         self.assertIn("[videoquality] all done", out)
+
+    def test_verbose_cli_emits_live_stderr(self) -> None:
+        src = os.path.join(self.dir, "verb.mp4")
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=24:duration=2",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20",
+            src,
+        ])
+        out_buf = io.StringIO()
+        err_buf = io.StringIO()
+        with mock.patch("sys.stdout", out_buf), mock.patch("sys.stderr", err_buf):
+            rc = videoquality.main(["videoquality", "-vvv", "--fast", "--samples", "2", src])
+        self.assertEqual(rc, 0)
+        err = err_buf.getvalue()
+        self.assertIn("$ ffprobe", err)
+        self.assertIn("$ ffmpeg", err)
+        self.assertIn("Round-trip SSIM:", err)
+        self.assertIn("Health:", err)
+
+    def test_eval_vmaf_cmdline_compare_and_benchmark(self) -> None:
+        ref = os.path.join(self.dir, "ref.mp4")
+        dist = os.path.join(self.dir, "dist.mp4")
+        self._run_ffmpeg([
+            "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=24:duration=2",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16",
+            ref,
+        ])
+        self._run_ffmpeg([
+            "-i", ref,
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
+            dist,
+        ])
+
+        # Direct --compare mode without any JSON config
+        cmp_buf = io.StringIO()
+        with mock.patch("sys.stdout", cmp_buf):
+            rc1 = eval_vmaf.main(["eval-vmaf", "--compare", "--json", "--quiet", ref, dist])
+        self.assertEqual(rc1, 0)
+        cmp_rows = json.loads(cmp_buf.getvalue())
+        self.assertEqual(len(cmp_rows), 1)
+        self.assertEqual(cmp_rows[0]["mode"], "compare")
+        self.assertIsNotNone(cmp_rows[0]["score"])
+        self.assertGreater(cmp_rows[0]["score"], 50.0)
+
+        # End-to-end single-file benchmark mode without any JSON config
+        bench_buf = io.StringIO()
+        with mock.patch("sys.stdout", bench_buf):
+            rc2 = eval_vmaf.main([
+                "eval-vmaf", "--fast", "--samples", "2",
+                "-c", "h264", "--preset", "ultrafast", "--force", "--json", "--quiet",
+                ref,
+            ])
+        self.assertEqual(rc2, 0)
+        bench_rows = json.loads(bench_buf.getvalue())
+        self.assertEqual(len(bench_rows), 1)
+        self.assertEqual(bench_rows[0]["file"], "ref.mp4")
+        self.assertFalse(bench_rows[0]["encode"]["skipped"])
+        self.assertIsNotNone(bench_rows[0]["encode"]["verified_score"])
 
 
 if __name__ == "__main__":

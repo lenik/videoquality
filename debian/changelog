@@ -2,8 +2,23 @@ videoquality (0.1.1) unstable; urgency=medium
 
   * Add reproducible VMAF-NEG benchmark results report in benchmark/report.md
     (standard 7-video suite and 4-defect Reference Purification A/B suite).
+  * Factor Class 3 fake capacity (upscaled resolution waste, duplicate-frame
+    FPS bloat, and letterbox black bars) into SourceHealth.health_score while
+    preserving signal_health for VMAF target calibration; display fake score
+    in CLI reports and all 22 locale catalogs.
+  * Wire -v/-vv/-vvv to live stderr phase timing, convex-hull trial probe
+    logging, and external ffmpeg/ffprobe/vmaf command tracing; auto-enable
+    progress bars on interactive TTYs.
+  * Optimize video analysis speed (~3x faster on 1080p60): sparse Lanczos-2
+    tap-gather resampling, faster cropdetect (-frames:v 4 -an -sn -dn), and
+    bounded cadence proxy windows.
+  * Install eval-vmaf CLI to bindir (src/eval_vmaf.py + src/vq/eval.py) with
+    direct command-line support for arbitrary video files without JSON config
+    (--compare/--ref direct VMAF-NEG scoring and end-to-end auto-temp
+    benchmarking), bash completion, localized L1 manpages, and RPM/Meson
+    packaging (including installed VERSION file).
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 22 Dec 2026 20:15:00 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Tue, 22 Dec 2026 20:42:00 +0800
 
 videoquality (0.1.0) unstable; urgency=medium
 

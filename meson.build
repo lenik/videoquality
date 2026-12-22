@@ -54,6 +54,22 @@ videoquality_exe = custom_target(
     install_dir: bindir,
 )
 
+eval_vmaf_exe = custom_target(
+    'eval-vmaf',
+    input: 'src/eval_vmaf.py',
+    output: 'eval-vmaf',
+    command: [
+        py,
+        '-c',
+        'import os, shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2]); os.chmod(sys.argv[2], 0o755)',
+        '@INPUT@',
+        '@OUTPUT@',
+    ],
+    build_by_default: true,
+    install: true,
+    install_dir: bindir,
+)
+
 vq_sources = [
     'src/vq/__init__.py',
     'src/vq/fmt.py',
@@ -68,6 +84,7 @@ vq_sources = [
     'src/vq/encode.py',
     'src/vq/batch.py',
     'src/vq/report.py',
+    'src/vq/eval.py',
 ]
 
 vq_build_pkg = custom_target(
@@ -90,9 +107,20 @@ install_data(
 )
 
 install_data(
+    'VERSION',
+    install_dir: pkgdatadir,
+)
+
+install_data(
     'videoquality.bash',
     install_dir: datadir / 'bash-completion' / 'completions',
     rename: 'videoquality',
+)
+
+install_data(
+    'eval-vmaf.bash',
+    install_dir: datadir / 'bash-completion' / 'completions',
+    rename: 'eval-vmaf',
 )
 
 install_data(
@@ -119,6 +147,16 @@ custom_target(
     'videoquality-man',
     input: 'man/videoquality.adoc',
     output: 'videoquality.1',
+    command: man_asciidoctor_cmd,
+    build_by_default: true,
+    install: true,
+    install_dir: mandir / 'man1',
+)
+
+custom_target(
+    'eval-vmaf-man',
+    input: 'man/eval-vmaf.adoc',
+    output: 'eval-vmaf.1',
     command: man_asciidoctor_cmd,
     build_by_default: true,
     install: true,
@@ -170,8 +208,11 @@ run_target(
             mandir="@3@"
             mkdir -p "$bindir" "$datadir/bash-completion/completions" "$mandir/man1"
             sudo ln -sfn "@BUILD_ROOT@/videoquality" "$bindir/videoquality"
+            sudo ln -sfn "@BUILD_ROOT@/eval-vmaf" "$bindir/eval-vmaf"
             sudo ln -sfn "@BUILD_ROOT@/videoquality.1" "$mandir/man1/videoquality.1"
+            sudo ln -sfn "@BUILD_ROOT@/eval-vmaf.1" "$mandir/man1/eval-vmaf.1"
             sudo ln -sfn "@SOURCE_ROOT@/videoquality.bash" "$datadir/bash-completion/completions/videoquality"
+            sudo ln -sfn "@SOURCE_ROOT@/eval-vmaf.bash" "$datadir/bash-completion/completions/eval-vmaf"
             printf "Symlinks installed under %s\n" "$prefix"
         '''.format(get_option('prefix'), bindir, datadir, mandir),
     ],
@@ -186,7 +227,7 @@ run_target(
             bindir="@1@"
             datadir="@2@"
             mandir="@3@"
-            for p in "$bindir/videoquality" "$mandir/man1/videoquality.1" "$datadir/bash-completion/completions/videoquality"
+            for p in "$bindir/videoquality" "$bindir/eval-vmaf" "$mandir/man1/videoquality.1" "$mandir/man1/eval-vmaf.1" "$datadir/bash-completion/completions/videoquality" "$datadir/bash-completion/completions/eval-vmaf"
             do
                 if [ -L "$p" ]; then
                     sudo rm -f "$p"

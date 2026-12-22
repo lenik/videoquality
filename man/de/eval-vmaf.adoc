@@ -1,0 +1,140 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Benutzerbefehle
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Name
+
+eval-vmaf - Videodateien mit VMAF-NEG bewerten und videoquality benchmarken
+
+== Übersicht
+
+*eval-vmaf* [_OPTION_]... _DATEI_...
+
+*eval-vmaf* *--compare* [_OPTION_]... _REF_ _DIST_...
+
+*eval-vmaf* *-r*|*--ref* _REF_ [_OPTION_]... _DIST_...
+
+== Beschreibung
+
+*eval-vmaf* bewertet beliebige Videodateien direkt über die Kommandozeile ohne
+JSON-Konfigurationsdatei. Es wählt automatisch das beste verfügbare
+Qualitäts-Backend (*ffmpeg* *libvmaf*, eigenständiges Netflix-*vmaf*-CLI oder
+SSIM-Fallback) und bietet zwei Hauptmodi:
+
+* *End-to-End-Benchmark-Modus* (Standard mit _DATEI_...): führt
+  *videoquality*(1)-Analyse, Konvexhüllen-Empfehlung, Transkodierung (in ein
+  automatisch bereinigtes temporäres Verzeichnis, sofern nicht *--out-dir* oder
+  *--keep-outputs* angegeben ist) und vollständige VMAF-NEG-Verifikation aus.
+* *Direktvergleichsmodus* (*--compare* oder *-r*/*--ref*): misst VMAF-NEG
+  direkt zwischen Referenzvideo _REF_ und einem oder mehreren kodierten Videos
+  _DIST_..., inklusive bikubischer Skalierung auf die Referenzauflösung und
+  automatischer Bildraten-Angleichung bei Abweichung >5 %.
+
+Ohne Dateiargumente in einem Quell-Checkout mit zwischengespeicherten Samples
+führt *eval-vmaf* die 7-Video-Standardsuite (oder *--ab-purify*) aus.
+
+== Optionen
+
+*-r, --ref* _REF_::
+  Referenzvideo für den direkten VMAF-NEG-Vergleich mit _DATEI_...
+
+*--compare*::
+  Direktvergleichsmodus: erste _DATEI_ als Referenz, weitere als Testvideos.
+
+*-q, --quality* _STUFE_::
+  Ziel-Qualitätsstufe im Benchmark-Modus: *high*, *balanced* (Standard) oder *compact*.
+
+*-c, --codec* _CODEC_::
+  Ziel-Videocodec: *h265* (Standard), *h264*, *av1* oder *vp9*.
+
+*--preset* _PRESET_::
+  Encoder-Geschwindigkeitsvoreinstellung (Standard: *fast*).
+
+*--samples* _N_::
+  Anzahl der Stichprobenfenster pro Video (Standard: 3).
+
+*--sample-duration* _SEK_::
+  Dauer jedes Stichprobenfensters in Sekunden (Standard: 2.0).
+
+*--fast*::
+  VMAF-Konvexhüllen-Testkalibrierung überspringen.
+
+*--force*::
+  Auch bei Empfehlung *keep* transkodieren.
+
+*--no-crop*::
+  Schwarzbalken-Erkennung deaktivieren.
+
+*--no-purify*::
+  Adaptive Quellbereinigungsfilter deaktivieren.
+
+*--crop* _VF_::
+  Crop-Filter für die Referenz im Direktvergleichsmodus.
+
+*--purify* _VF_::
+  Bereinigungsfilterkette für die Referenz im Direktvergleichsmodus.
+
+*--align-fps*::
+  Bildraten-Angleichung im Direktvergleichsmodus erzwingen.
+
+*--subsample* _N_::
+  Jedes _N_-te Bild für VMAF auswerten (*1* für exakte Vollbild-Auswertung).
+
+*--out-dir* _VERZ_::
+  Ausgabeverzeichnis für transkodierte Dateien.
+
+*--keep-outputs*::
+  Transkodierte Ausgaben behalten (*--out-dir* oder *./eval-vmaf-out*).
+
+*--samples-dir* _VERZ_::
+  Sample-Verzeichnis für Standard- oder *--ab-purify*-Suiten überschreiben.
+
+*--ab-purify*::
+  Naiv-gegen-Bereinigt-A/B-Suite für die 4 Fehlerklassen ausführen.
+
+*--vmaf-bin* _PFAD_::
+  Pfad zum eigenständigen Netflix-*vmaf*-CLI (wird sonst automatisch gesucht).
+
+*--json*::
+  Maschinenlesbare JSON-Ergebnisse auf stdout ausgeben.
+
+*--json-out* _DATEI_::
+  Vollständigen JSON-Bericht in _DATEI_ schreiben.
+
+*--progress*::
+  Fortschrittsbalken und Statusmeldungen auf stderr anzeigen.
+
+*-v, --verbose*::
+  Diagnoseausgaben auf stderr erhöhen (bis *-vvv* für exakte Befehle).
+
+*--quiet*::
+  Fortschritt und Kopfzeilen unterdrücken.
+
+*-h, --help*::
+  Hilfe anzeigen und beenden.
+
+*--version*::
+  Versionsinformationen anzeigen und beenden.
+
+== Beispiele
+
+  eval-vmaf clip.mp4
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== Siehe auch
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Autor
+
+{project-author} <{project-email}>
+
+== Lizenz
+
+AGPL-3.0-or-later mit ergänzender Anti-KI-Ausbeutungsklausel.

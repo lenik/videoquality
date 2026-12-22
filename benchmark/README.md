@@ -26,12 +26,19 @@ See [`report.md`](report.md) for measured end-to-end VMAF-NEG results on
 
 ## Useful options
 
+`eval-vmaf` is also installed into `bindir` alongside `videoquality`, so it can
+be invoked directly on arbitrary video files from any directory without a JSON
+config file:
+
 ```bash
+# Direct VMAF-NEG comparison between a reference and one or more encodes
+eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+
+# End-to-end analyze -> transcode -> VMAF-NEG on arbitrary video file(s)
+eval-vmaf -q compact -c h265 --preset fast clip.mp4
+
 # Faster heuristic pass (skip VMAF convex-hull trial calibration)
 ./benchmark/eval-vmaf.py --fast
-
-# Evaluate specific files or codec/quality tiers
-./benchmark/eval-vmaf.py -q compact -c h265 --preset fast benchmark/.cache/samples/bbb_fake_1080p.mp4
 
 # Export full machine-readable results to JSON
 ./benchmark/eval-vmaf.py --json-out benchmark/.cache/results.json

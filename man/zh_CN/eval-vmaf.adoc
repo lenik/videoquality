@@ -1,0 +1,145 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: 用户命令
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== 名称
+
+eval-vmaf - 使用 VMAF-NEG 评估视频文件并基准测试 videoquality
+
+== 概要
+
+*eval-vmaf* [_选项_]... _文件_...
+
+*eval-vmaf* *--compare* [_选项_]... _参考视频_ _待测视频_...
+
+*eval-vmaf* *-r*|*--ref* _参考视频_ [_选项_]... _待测视频_...
+
+== 描述
+
+*eval-vmaf* 直接从命令行对任意视频文件进行质量评估，无需任何 JSON 配置文件。
+它会自动选择当前可用的最佳感知质量后端（*ffmpeg* *libvmaf*、独立版 Netflix
+*vmaf* CLI 或 SSIM 映射回退），支持两种主要模式：
+
+* *端到端基准测试模式*（直接传入 _文件_... 时的默认模式）：依次执行
+  *videoquality*(1) 分析、凸包参数推荐、转码（默认写入自动清理的临时目录，
+  除非指定 *--out-dir* 或 *--keep-outputs*）以及全片 VMAF-NEG 验证。
+* *直接对比模式*（*--compare* 或 *-r*/*--ref*）：直接计算参考视频与一个或多个
+  待测视频之间的 VMAF-NEG 分数，自动将待测视频双三次放大至参考分辨率，并在
+  帧率差异超过 5% 时自动对齐帧率。
+
+若在包含基准测试样本缓存的源码检出目录中不带文件参数运行，*eval-vmaf* 将运行
+内置的 7 视频标准套件（或配合 *--ab-purify* 运行 4 类缺陷参考净化 A/B 套件）。
+
+== 选项
+
+*-r, --ref* _参考视频_::
+  直接对比模式中用于与 _文件_... 对比的参考视频。
+
+*--compare*::
+  直接对比模式：将第一个位置参数作为参考视频，其余参数作为待测视频。
+
+*-q, --quality* _档位_::
+  基准测试模式的目标画质档位：*high*、*balanced*（默认）或 *compact*。
+
+*-c, --codec* _编码器_::
+  基准测试模式的目标视频编码：*h265*（默认）、*h264*、*av1* 或 *vp9*。
+
+*--preset* _预设_::
+  基准测试模式的编码速度预设（默认：*fast*）。
+
+*--samples* _N_::
+  每个视频的采样时间窗口数量（默认：3）。
+
+*--sample-duration* _秒_::
+  每个采样窗口的时长（秒，默认：2.0）。
+
+*--fast*::
+  在基准测试模式中跳过凸包 VMAF 试编码校准。
+
+*--force*::
+  即使推荐动作为 *keep* 也强制转码。
+
+*--no-crop*::
+  禁用黑边裁剪检测。
+
+*--no-purify*::
+  禁用自适应源缺陷净化滤镜。
+
+*--crop* _滤镜_::
+  直接对比模式中应用于参考视频的裁剪滤镜（如 *crop=1920:800:0:140*）。
+
+*--purify* _滤镜_::
+  直接对比模式中应用于参考视频的净化滤镜链。
+
+*--align-fps*::
+  在直接对比模式中强制对齐帧率（当帧率差异超过 5% 时会自动开启）。
+
+*--subsample* _N_::
+  每 _N_ 帧计算一次 VMAF（默认自动；设为 *1* 表示逐帧精确评估）。
+
+*--out-dir* _目录_::
+  指定转码输出目录（默认使用自动清理的临时目录）。
+
+*--keep-outputs*::
+  保留转码后的输出文件（未指定 *--out-dir* 时保存至 *./eval-vmaf-out*）。
+
+*--samples-dir* _目录_::
+  覆盖默认套件或 *--ab-purify* 的样本目录路径。
+
+*--ab-purify*::
+  运行朴素模式与参考净化模式的 4 类缺陷 A/B 对比套件。
+
+*--vmaf-bin* _路径_::
+  指定独立版 Netflix *vmaf* CLI 可执行文件路径（省略时自动检测）。
+
+*--json*::
+  向标准输出打印机器可读的 JSON 评估结果。
+
+*--json-out* _文件_::
+  将完整的 JSON 评估报告写入 _文件_。
+
+*--progress*::
+  在标准错误输出显示进度条与状态消息。
+
+*-v, --verbose*::
+  增加标准错误输出的诊断日志（可重复至 *-vvv* 以输出精确的 *ffmpeg*/*vmaf* 命令）。
+
+*--quiet*::
+  抑制进度与标题信息输出。
+
+*-h, --help*::
+  显示帮助信息并退出。
+
+*--version*::
+  显示版本信息并退出。
+
+== 示例
+
+无需任何 JSON 配置，直接评估单个视频文件：
+
+  eval-vmaf clip.mp4
+
+将一个或多个转码后的视频与原片直接对比 VMAF-NEG：
+
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+
+逐帧精确评估并保存 JSON 报告：
+
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== 另见
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== 作者
+
+{project-author} <{project-email}>
+
+== 许可证
+
+AGPL-3.0-or-later，附带反 AI 剥削补充条款。

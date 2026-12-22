@@ -1,0 +1,157 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: User Commands
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Name
+
+eval-vmaf - evaluate video files with VMAF-NEG and benchmark videoquality
+
+== Synopsis
+
+*eval-vmaf* [_OPTION_]... _FILE_...
+
+*eval-vmaf* *--compare* [_OPTION_]... _REF_ _DIST_...
+
+*eval-vmaf* *-r*|*--ref* _REF_ [_OPTION_]... _DIST_...
+
+== Description
+
+*eval-vmaf* evaluates arbitrary video files directly from the command line
+without requiring any JSON configuration file. It automatically selects the
+best available perceptual quality backend (*ffmpeg* *libvmaf*, standalone
+Netflix *vmaf* CLI, or SSIM-mapped fallback) and supports two primary modes:
+
+* *End-to-end benchmark mode* (default when passing _FILE_...): runs
+  *videoquality*(1) analysis, convex-hull recommendation, transcoding (to an
+  auto-cleaned temporary directory unless *--out-dir* or *--keep-outputs* is
+  set), and full-file VMAF-NEG verification.
+* *Direct comparison mode* (*--compare* or *-r*/*--ref*): measures VMAF-NEG
+  directly between a reference video _REF_ and one or more distorted videos
+  _DIST_..., automatically upscaling distorted outputs to the reference
+  resolution (bicubic) and aligning frame rate when needed.
+
+When invoked with no _FILE_ arguments inside a *videoquality* source checkout
+containing cached benchmark samples, *eval-vmaf* runs the built-in 7-video
+standard suite (or the 4-defect Reference Purification A/B suite with
+*--ab-purify*).
+
+== Options
+
+*-r, --ref* _REF_::
+  Reference video file for direct VMAF-NEG comparison against _FILE_...
+
+*--compare*::
+  Direct comparison mode: treat the first positional _FILE_ as the reference
+  and remaining _FILE_(s) as distorted videos.
+
+*-q, --quality* _TIER_::
+  Target quality tier for benchmark mode: *high*, *balanced* (default), or
+  *compact*.
+
+*-c, --codec* _CODEC_::
+  Target codec for benchmark mode: *h265* (default), *h264*, *av1*, or *vp9*.
+
+*--preset* _PRESET_::
+  Encoder speed preset for benchmark mode (default: *fast*).
+
+*--samples* _N_::
+  Number of sample windows per video in benchmark mode (default: 3).
+
+*--sample-duration* _SEC_::
+  Duration in seconds of each sample window (default: 2.0).
+
+*--fast*::
+  Skip convex-hull VMAF trial calibration in benchmark mode.
+
+*--force*::
+  Transcode even when the recommended action is *keep*.
+
+*--no-crop*::
+  Disable black-bar crop detection in benchmark mode.
+
+*--no-purify*::
+  Disable adaptive defect purification filters in benchmark mode.
+
+*--crop* _VF_::
+  Apply an *ffmpeg* crop filter to the reference in direct comparison mode
+  (for example *crop=1920:800:0:140*).
+
+*--purify* _VF_::
+  Apply a purification filter chain to the reference in direct comparison mode.
+
+*--align-fps*::
+  Force frame-rate alignment in direct comparison mode (enabled automatically
+  when reference and distorted FPS differ by more than 5%).
+
+*--subsample* _N_::
+  Evaluate every _N_th frame in VMAF (default: auto; use *1* for exact
+  full-frame evaluation).
+
+*--out-dir* _DIR_::
+  Directory for transcoded outputs in benchmark mode (default: auto-cleaned
+  temporary directory).
+
+*--keep-outputs*::
+  Preserve transcoded files in *--out-dir* (or *./eval-vmaf-out* if omitted).
+
+*--samples-dir* _DIR_::
+  Override the sample suite directory for default or *--ab-purify* runs.
+
+*--ab-purify*::
+  Run the Naive vs. Reference-Purified 4-defect A/B suite.
+
+*--vmaf-bin* _PATH_::
+  Path to standalone Netflix *vmaf* CLI binary (auto-detected if omitted).
+
+*--json*::
+  Print machine-readable JSON results to stdout.
+
+*--json-out* _FILE_::
+  Write full JSON evaluation report to _FILE_.
+
+*--progress*::
+  Show progress bars and status lines on stderr.
+
+*-v, --verbose*::
+  Increase diagnostic logging on stderr (repeat up to *-vvv* for exact
+  *ffmpeg*/*vmaf* commands).
+
+*--quiet*::
+  Suppress progress and header output.
+
+*-h, --help*::
+  Show help message and exit.
+
+*--version*::
+  Show version information and exit.
+
+== Examples
+
+Benchmark a single video file without any JSON configuration:
+
+  eval-vmaf clip.mp4
+
+Compare one or more transcoded videos directly against the original:
+
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+
+Evaluate exact full-frame VMAF-NEG and save JSON results:
+
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== See Also
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Author
+
+{project-author} <{project-email}>
+
+== License
+
+AGPL-3.0-or-later with anti-AI supplemental terms.

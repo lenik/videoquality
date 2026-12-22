@@ -1,0 +1,137 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: 사용자 명령
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== 이름
+
+eval-vmaf - VMAF-NEG로 동영상 파일을 평가하고 videoquality를 벤치마크합니다
+
+== 개요
+
+*eval-vmaf* [_옵션_]... _파일_...
+
+*eval-vmaf* *--compare* [_옵션_]... _원본_ _비교파일_...
+
+*eval-vmaf* *-r*|*--ref* _원본_ [_옵션_]... _비교파일_...
+
+== 설명
+
+*eval-vmaf* 는 JSON 설정 파일 없이 명령줄에서 임의의 동영상 파일을 직접 평가합니다.
+사용 가능한 최상의 지각 품질 백엔드(*ffmpeg* *libvmaf*, 독립형 Netflix *vmaf* CLI,
+또는 SSIM 대체)를 자동 선택하며 두 가지 주요 모드를 지원합니다:
+
+* *종단간 벤치마크 모드*(_파일_... 지정 시 기본): *videoquality*(1) 분석, 볼록 껍질
+  매개변수 추천, 트랜스코딩(*--out-dir* 또는 *--keep-outputs* 미지정 시 자동 정리되는
+  임시 디렉터리 사용) 및 전체 영상 VMAF-NEG 검증을 수행합니다.
+* *직접 비교 모드*(*--compare* 또는 *-r*/*--ref*): 원본 영상과 하나 이상의 비교 영상 간
+  VMAF-NEG 점수를 직접 측정합니다. 비교 영상은 원본 해상도로 바이큐빅 업스케일되며,
+  프레임 속도 차이가 5%를 초과하면 자동으로 FPS를 정렬합니다.
+
+벤치마크 샘플 캐시가 있는 소스 체크아웃에서 파일 인수 없이 실행하면 내장 7개 동영상
+표준 스위트(또는 *--ab-purify* 로 4종 결함 A/B 스위트)를 실행합니다.
+
+== 옵션
+
+*-r, --ref* _원본_::
+  직접 비교 모드에서 사용할 원본 동영상 파일.
+
+*--compare*::
+  직접 비교 모드: 첫 번째 _파일_ 을 원본으로, 나머지를 비교 파일로 취급합니다.
+
+*-q, --quality* _등급_::
+  벤치마크 모드 품질 등급: *high*, *balanced*(기본값), *compact*.
+
+*-c, --codec* _코덱_::
+  벤치마크 모드 대상 코덱: *h265*(기본값), *h264*, *av1*, *vp9*.
+
+*--preset* _프리셋_::
+  벤치마크 모드 인코더 속도 프리셋(기본값: *fast*).
+
+*--samples* _N_::
+  동영상당 샘플링 구간 수(기본값: 3).
+
+*--sample-duration* _초_::
+  각 샘플 구간 길이(초, 기본값: 2.0).
+
+*--fast*::
+  볼록 껍질 VMAF 시험 보정을 건너뜁니다.
+
+*--force*::
+  추천 동작이 *keep* 이어도 강제로 트랜스코딩합니다.
+
+*--no-crop*::
+  검은 띠 크롭 감지를 비활성화합니다.
+
+*--no-purify*::
+  적응형 원본 결함 정화 필터를 비활성화합니다.
+
+*--crop* _필터_::
+  직접 비교 모드에서 원본에 적용할 크롭 필터(예: *crop=1920:800:0:140*).
+
+*--purify* _필터_::
+  직접 비교 모드에서 원본에 적용할 정화 필터 체인.
+
+*--align-fps*::
+  직접 비교 모드에서 FPS 정렬을 강제합니다.
+
+*--subsample* _N_::
+  VMAF에서 _N_ 프레임마다 평가합니다(*1* 은 전체 프레임 정밀 평가).
+
+*--out-dir* _디렉터리_::
+  트랜스코딩 출력 디렉터리(기본값: 자동 정리 임시 디렉터리).
+
+*--keep-outputs*::
+  트랜스코딩된 출력 파일을 보존합니다.
+
+*--samples-dir* _디렉터리_::
+  기본 스위트 또는 *--ab-purify* 샘플 디렉터리를 지정합니다.
+
+*--ab-purify*::
+  단순 모드 대 참조 정화 4종 결함 A/B 스위트를 실행합니다.
+
+*--vmaf-bin* _경로_::
+  독립형 Netflix *vmaf* CLI 바이너리 경로(생략 시 자동 탐색).
+
+*--json*::
+  표준 출력에 기계 판독용 JSON 결과를 출력합니다.
+
+*--json-out* _파일_::
+  전체 JSON 평가 보고서를 _파일_ 에 저장합니다.
+
+*--progress*::
+  표준 오류에 진행률 표시줄과 상태 메시지를 표시합니다.
+
+*-v, --verbose*::
+  표준 오류의 상세 진단 로그를 늘립니다(*-vvv* 로 정확한 실행 명령 표시).
+
+*--quiet*::
+  진행률 및 헤더 출력을 숨깁니다.
+
+*-h, --help*::
+  도움말을 표시하고 종료합니다.
+
+*--version*::
+  버전 정보를 표시하고 종료합니다.
+
+== 예제
+
+  eval-vmaf clip.mp4
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== 같이 보기
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== 저자
+
+{project-author} <{project-email}>
+
+== 라이선스
+
+AGPL-3.0-or-later (반 AI 착취 보충 조항 포함).

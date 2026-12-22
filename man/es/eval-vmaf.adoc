@@ -1,0 +1,140 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Órdenes de usuario
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nombre
+
+eval-vmaf - evaluar archivos de vídeo con VMAF-NEG y realizar benchmarks de videoquality
+
+== Sinopsis
+
+*eval-vmaf* [_OPCIÓN_]... _ARCHIVO_...
+
+*eval-vmaf* *--compare* [_OPCIÓN_]... _REF_ _DIST_...
+
+*eval-vmaf* *-r*|*--ref* _REF_ [_OPCIÓN_]... _DIST_...
+
+== Descripción
+
+*eval-vmaf* evalúa directamente archivos de vídeo desde la línea de órdenes sin
+necesitar configuración JSON. Selecciona automáticamente el mejor motor de
+calidad perceptual disponible (*ffmpeg* *libvmaf*, CLI independiente Netflix
+*vmaf*, o respaldo SSIM) y ofrece dos modos principales:
+
+* *Modo benchmark completo* (predeterminado con _ARCHIVO_...): ejecuta análisis
+  de *videoquality*(1), recomendación de envolvente convexa, transcodificación
+  (en un directorio temporal autolimpiado salvo *--out-dir* o *--keep-outputs*)
+  y verificación VMAF-NEG completa.
+* *Modo comparación directa* (*--compare* o *-r*/*--ref*): mide VMAF-NEG
+  directamente entre el vídeo de referencia _REF_ y uno o más vídeos codificados
+  _DIST_..., reescalando bicúbicamente a la resolución de referencia y alineando
+  FPS automáticamente cuando difieren más de un 5 %.
+
+Sin argumentos en una copia del repositorio con muestras en caché, *eval-vmaf*
+ejecuta la suite estándar de 7 vídeos (o la suite A/B *--ab-purify*).
+
+== Opciones
+
+*-r, --ref* _REF_::
+  Archivo de vídeo de referencia para comparación directa contra _ARCHIVO_...
+
+*--compare*::
+  Modo comparación directa: el primer _ARCHIVO_ es referencia y los demás distorsionados.
+
+*-q, --quality* _NIVEL_::
+  Nivel de calidad en modo benchmark: *high*, *balanced* (predeterminado) o *compact*.
+
+*-c, --codec* _CÓDEC_::
+  Códec de vídeo destino: *h265* (predeterminado), *h264*, *av1* o *vp9*.
+
+*--preset* _PRESET_::
+  Preajuste de velocidad del codificador (predeterminado: *fast*).
+
+*--samples* _N_::
+  Número de ventanas de muestreo por vídeo (predeterminado: 3).
+
+*--sample-duration* _SEG_::
+  Duración en segundos de cada ventana de muestreo (predeterminado: 2.0).
+
+*--fast*::
+  Omitir la calibración por ensayos VMAF en modo benchmark.
+
+*--force*::
+  Transcodificar incluso cuando la acción recomendada sea *keep*.
+
+*--no-crop*::
+  Desactivar detección de bandas negras.
+
+*--no-purify*::
+  Desactivar filtros adaptativos de purificación de defectos.
+
+*--crop* _VF_::
+  Filtro de recorte aplicado a la referencia en modo comparación directa.
+
+*--purify* _VF_::
+  Cadena de filtros de purificación aplicada a la referencia en comparación directa.
+
+*--align-fps*::
+  Forzar alineación de tasa de fotogramas en modo comparación directa.
+
+*--subsample* _N_::
+  Evaluar cada _N_-ésimo fotograma en VMAF (*1* para evaluación exacta completa).
+
+*--out-dir* _DIR_::
+  Directorio para salidas transcodificadas (predeterminado: directorio temporal).
+
+*--keep-outputs*::
+  Conservar archivos transcodificados en *--out-dir* (o *./eval-vmaf-out*).
+
+*--samples-dir* _DIR_::
+  Anular el directorio de muestras para suites integradas.
+
+*--ab-purify*::
+  Ejecutar la suite A/B ingenuo frente a purificación en 4 clases de defectos.
+
+*--vmaf-bin* _RUTA_::
+  Ruta al binario CLI independiente Netflix *vmaf*.
+
+*--json*::
+  Imprimir resultados JSON legibles por máquina en stdout.
+
+*--json-out* _ARCHIVO_::
+  Guardar el informe JSON completo en _ARCHIVO_.
+
+*--progress*::
+  Mostrar barras de progreso y mensajes de estado en stderr.
+
+*-v, --verbose*::
+  Aumentar el registro de diagnóstico en stderr (hasta *-vvv*).
+
+*--quiet*::
+  Suprimir mensajes de progreso y encabezados.
+
+*-h, --help*::
+  Mostrar ayuda y salir.
+
+*--version*::
+  Mostrar versión y salir.
+
+== Ejemplos
+
+  eval-vmaf clip.mp4
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== Véase también
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Autor
+
+{project-author} <{project-email}>
+
+== Licencia
+
+AGPL-3.0-or-later con cláusula suplementaria contra la explotación por IA.

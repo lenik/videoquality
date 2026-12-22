@@ -1,0 +1,141 @@
+= eval-vmaf(1)
+Lenik <videoquality@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Commandes utilisateur
+:mansource: videoquality
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nom
+
+eval-vmaf - évaluer des fichiers vidéo avec VMAF-NEG et tester videoquality
+
+== Synopsis
+
+*eval-vmaf* [_OPTION_]... _FICHIER_...
+
+*eval-vmaf* *--compare* [_OPTION_]... _REF_ _DIST_...
+
+*eval-vmaf* *-r*|*--ref* _REF_ [_OPTION_]... _DIST_...
+
+== Description
+
+*eval-vmaf* évalue directement des fichiers vidéo depuis la ligne de commande
+sans fichier de configuration JSON. Il sélectionne automatiquement le meilleur
+moteur de qualité perceptuelle disponible (*ffmpeg* *libvmaf*, binaire autonome
+Netflix *vmaf*, ou repli SSIM) et propose deux modes principaux :
+
+* *Mode benchmark complet* (par défaut avec _FICHIER_...) : exécute l'analyse
+  *videoquality*(1), la recommandation par enveloppe convexe, le transcodage
+  (dans un répertoire temporaire nettoyé automatiquement sauf avec *--out-dir*
+  ou *--keep-outputs*) et la vérification VMAF-NEG intégrale.
+* *Mode comparaison directe* (*--compare* ou *-r*/*--ref*) : mesure VMAF-NEG
+  directement entre une vidéo de référence _REF_ et une ou plusieurs vidéos
+  encodées _DIST_..., avec mise à l'échelle bicubique vers la résolution de
+  référence et alignement automatique de la cadence si nécessaire.
+
+Sans argument dans un dépôt source disposant d'échantillons en cache, *eval-vmaf*
+exécute la suite standard de 7 vidéos (ou la suite A/B *--ab-purify*).
+
+== Options
+
+*-r, --ref* _REF_::
+  Fichier vidéo de référence pour la comparaison directe avec _FICHIER_...
+
+*--compare*::
+  Mode comparaison directe : le premier _FICHIER_ sert de référence, les suivants
+  de vidéos déformées.
+
+*-q, --quality* _NIVEAU_::
+  Niveau de qualité cible en mode benchmark : *high*, *balanced* (défaut) ou *compact*.
+
+*-c, --codec* _CODEC_::
+  Codec vidéo cible : *h265* (défaut), *h264*, *av1* ou *vp9*.
+
+*--preset* _PRESET_::
+  Préréglage de vitesse d'encodage (défaut : *fast*).
+
+*--samples* _N_::
+  Nombre de fenêtres d'échantillonnage par vidéo (défaut : 3).
+
+*--sample-duration* _SEC_::
+  Durée en secondes de chaque fenêtre d'échantillonnage (défaut : 2.0).
+
+*--fast*::
+  Ignorer la calibration par essais VMAF en mode benchmark.
+
+*--force*::
+  Transcoder même lorsque l'action recommandée est *keep*.
+
+*--no-crop*::
+  Désactiver la détection des bandes noires.
+
+*--no-purify*::
+  Désactiver les filtres adaptatifs de purification de la source.
+
+*--crop* _VF_::
+  Filtre de recadrage appliqué à la référence en mode comparaison directe.
+
+*--purify* _VF_::
+  Chaîne de filtres de purification appliquée à la référence en mode comparaison.
+
+*--align-fps*::
+  Forcer l'alignement de cadence d'images en mode comparaison directe.
+
+*--subsample* _N_::
+  Évaluer une image sur _N_ pour VMAF (*1* pour une évaluation intégrale exacte).
+
+*--out-dir* _REP_::
+  Répertoire des sorties transcodées (défaut : répertoire temporaire).
+
+*--keep-outputs*::
+  Conserver les fichiers transcodés dans *--out-dir* (ou *./eval-vmaf-out*).
+
+*--samples-dir* _REP_::
+  Remplacer le répertoire d'échantillons pour les suites intégrées.
+
+*--ab-purify*::
+  Exécuter la suite A/B naïf vs purification sur les 4 classes de défauts.
+
+*--vmaf-bin* _CHEMIN_::
+  Chemin vers le binaire CLI Netflix *vmaf* (détecté automatiquement si omis).
+
+*--json*::
+  Afficher les résultats au format JSON sur la sortie standard.
+
+*--json-out* _FICHIER_::
+  Écrire le rapport JSON complet dans _FICHIER_.
+
+*--progress*::
+  Afficher les barres de progression et messages d'état sur stderr.
+
+*-v, --verbose*::
+  Augmenter la journalisation de diagnostic sur stderr (jusqu'à *-vvv*).
+
+*--quiet*::
+  Supprimer la progression et les en-têtes.
+
+*-h, --help*::
+  Afficher l'aide et quitter.
+
+*--version*::
+  Afficher la version et quitter.
+
+== Exemples
+
+  eval-vmaf clip.mp4
+  eval-vmaf --compare original.mp4 encode_h265.mp4 encode_av1.mp4
+  eval-vmaf --ref original.mp4 output.mp4 --subsample 1 --json-out result.json
+
+== Voir aussi
+
+*videoquality*(1), *ffmpeg*(1), *ffprobe*(1)
+
+== Auteur
+
+{project-author} <{project-email}>
+
+== Licence
+
+AGPL-3.0-or-later avec clause supplémentaire anti-exploitation IA.
